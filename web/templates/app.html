@@ -1,0 +1,27 @@
+{{define "title"}}{{.T "app.title"}}{{end}}
+{{define "content"}}
+<section class="wrap page">
+  <h1>{{.T "app.title"}}</h1>
+  <p class="lead">{{.T "app.intro"}}</p>
+  <table class="table">
+    <thead><tr><th>{{.T "app.component"}}</th><th>{{.T "app.env"}}</th><th>{{.T "app.status"}}</th></tr></thead>
+    <tbody>
+    {{range .Comps}}
+      <tr><td>{{.Name}}</td><td><code>{{.EnvVar}}</code></td>
+      <td>{{if .Linked}}<span class="pill pill-on">● {{$.T "app.linked"}}</span>{{else}}<span class="pill pill-off">○ {{$.T "app.notlinked"}}</span>{{end}}</td></tr>
+    {{end}}
+    </tbody>
+  </table>
+
+  <h2>{{.T "app.services"}}</h2>
+  <table class="table">
+    <thead><tr><th>{{.T "app.component"}}</th><th>{{.T "app.env"}}</th><th>{{.T "app.status"}}</th></tr></thead>
+    <tbody>
+      <tr><td>{{.T "app.sso"}}</td><td><code>VK_AUTH_*</code></td><td>{{if .AuthOn}}<span class="pill pill-on">● {{.T "app.linked"}}</span>{{else}}<span class="pill pill-off">○ {{.T "app.notlinked"}}</span>{{end}}</td></tr>
+      <tr><td>{{.T "app.llm"}}</td><td><code>VK_LLM_*</code></td><td>{{if .LLMOn}}<span class="pill pill-on">● {{.T "app.linked"}}</span>{{else}}<span class="pill pill-off">○ {{.T "app.notlinked"}}</span>{{end}}</td></tr>
+      <tr><td>{{.T "app.mail"}}</td><td><code>VK_MAIL_*</code></td><td>{{if .MailOn}}<span class="pill pill-on">● {{.T "app.linked"}}</span>{{else}}<span class="pill pill-off">○ {{.T "app.notlinked"}}</span>{{end}}</td></tr>
+    </tbody>
+  </table>
+  <p class="muted">{{.T "app.user"}}: {{if .User}}{{.User}}{{else}}{{.T "app.anon"}}{{end}}</p>
+</section>
+{{end}}

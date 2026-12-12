@@ -1,0 +1,20 @@
+{{define "title"}}{{.T "chat.title"}}{{end}}
+{{define "content"}}
+<section class="wrap page">
+  <h1>{{.T "chat.title"}}</h1>
+  {{if .LLMOn}}
+  <p class="lead">{{.T "chat.intro"}}</p>
+  <div class="chat" id="chat" data-lang="{{.Lang}}" data-error="{{.T "chat.error"}}">
+    <ol class="chat-log" id="chat-log" aria-live="polite"></ol>
+    <form class="chat-form" id="chat-form">
+      <label class="sr-only" for="chat-input">{{.T "chat.placeholder"}}</label>
+      <textarea id="chat-input" name="message" rows="2" maxlength="2000" placeholder="{{.T "chat.placeholder"}}" required></textarea>
+      <button class="btn" type="submit">{{.T "chat.send"}}</button>
+    </form>
+  </div>
+  {{else}}
+  <div class="notice notice-off" role="status"><strong>AI not configured.</strong> {{.T "chat.off"}}</div>
+  {{end}}
+</section>
+{{end}}
+{{define "scripts"}}{{if .LLMOn}}<script src="/static/js/chat.js" defer></script>{{end}}{{end}}

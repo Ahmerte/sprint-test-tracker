@@ -1,0 +1,40 @@
+{{define "content"}}
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <p class="kicker">{{.T "hero.kicker"}}</p>
+      <h1>{{.T "hero.title"}}</h1>
+      <p class="lead">{{.T "hero.body"}}</p>
+      <div class="cta-row">
+        <a class="btn" href="/chat">{{.T "hero.cta"}}</a>
+        <a class="btn-outline" href="/mail">{{.T "hero.cta2"}}</a>
+      </div>
+    </div>
+    <div class="hero-art">
+      <img src="/static/img/pcb.svg" alt="" width="560" height="420">
+    </div>
+  </div>
+</section>
+
+<section class="wrap console-section">
+  <div class="console" aria-live="off">
+    <div class="console-bar">
+      <span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span>
+      <span class="console-title">ceng@okan:~ · {{.T "console.title"}}</span>
+    </div>
+    <ol class="console-lines" id="console-lines" data-lang="{{.Lang}}"></ol>
+  </div>
+</section>
+
+<section class="wrap intro" id="areas">
+  <h2>{{.T "intro.title"}}</h2>
+  <p class="intro-body">{{.T "intro.body"}}</p>
+  <div class="cards">
+    <article class="card"><h3>{{.T "area.sw"}}</h3><p>{{.T "area.sw.body"}}</p></article>
+    <article class="card"><h3>{{.T "area.hw"}}</h3><p>{{.T "area.hw.body"}}</p></article>
+    <article class="card"><h3>{{.T "area.ai"}}</h3><p>{{.T "area.ai.body"}}</p></article>
+    <article class="card"><h3>{{.T "area.net"}}</h3><p>{{.T "area.net.body"}}</p></article>
+  </div>
+</section>
+{{end}}
+{{define "scripts"}}<script src="/static/js/console.js" defer></script>{{end}}
