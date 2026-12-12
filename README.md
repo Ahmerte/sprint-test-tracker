@@ -1,4 +1,4 @@
-# Okan Üniversitesi Bilgisayar Mühendisliği: öğrenci tanıtım sitesi
+# Okan Üniversitesi Bilgisayar Mühendisliği: öğrenci tanıtım sitesi 
 
 > Unofficial student demo. Not affiliated with Okan University.
 
