@@ -8,8 +8,10 @@ COPY . .
 RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/server .
 
 # Runtime stage
-FROM alpine:3.21
-RUN apk add --no-cache ca-certificates
+FROM alpine:3.21.10
+# Upgrade base packages so security fixes are installed (build 20261212.1
+# was blocked by busybox CVE-2026-140044 and zlib CVE-2026-4738).
+RUN apk upgrade --no-cache && apk add --no-cache ca-certificates
 COPY --from=build /out/server /app/server
 USER 65532:65532
 ENV PORT=8080

@@ -91,19 +91,14 @@ func buildMessages(req chatRequest) []chatMessage {
 
 // complete calls an OpenAI-compatible chat completions endpoint.
 func (a *App) complete(ctx context.Context, msgs []chatMessage) (string, error) {
-	endpoint := a.cfg.LLM.URL
-	if !strings.HasSuffix(endpoint, "/chat/completions") {
-		endpoint += "/chat/completions"
-	}
+	endpoint := a.cfg.LLM.BaseURL + "/chat/completions"
 	body, _ := json.Marshal(map[string]any{"model": a.cfg.LLM.Model, "messages": msgs, "max_tokens": 600})
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(body))
 	if err != nil {
 		return "", err
 	}
 	req.Header.Set("Content-Type", "application/json")
-	if a.cfg.LLM.Key != "" {
-		req.Header.Set("Authorization", "Bearer "+a.cfg.LLM.Key)
-	}
+	req.Header.Set("Authorization", "Bearer "+a.cfg.LLM.Key)
 	resp, err := a.http.Do(req)
 	if err != nil {
 		return "", err
@@ -114,7 +109,8 @@ func (a *App) complete(ctx context.Context, msgs []chatMessage) (string, error) 
 		return "", err
 	}
 	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("llm status %d", resp.StatusCode)
+		// Log status and model only; 4xx (budget, blocked key) is not retryable.
+		return "", fmt.Errorf("llm status %d model %s", resp.StatusCode, a.cfg.LLM.Model)
 	}
 	var out struct {
 		Choices []struct {

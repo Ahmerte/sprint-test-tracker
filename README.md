@@ -29,7 +29,7 @@ docker run --rm -p 8080:8080 okan-demo
 | `/chat` | AI sohbet. `VK_LLM_*` yoksa "AI not configured" gösterir |
 | `/mail` | İletişim formu. `VK_MAIL_*` yoksa form kapalı görünür |
 | `/app` | Bağlı bileşenler (`DATABASE_URL`, `REDIS_URL`, `RUSTFS_*`), yalnızca var/yok |
-| `/login`, `/logout` | SSO, yalnızca `VK_AUTH_URL` ve `VK_AUTH_PATH` ikisi de varsa |
+| `/login`, `/logout` | VibeHub girişi, yalnızca `VK_AUTH_URL`, `VK_AUTH_PATH` ve `VK_APP_URL` varsa |
 | `/healthz`, `/readyz` | 200 döner, auth'tan önce kayıtlı |
 
 Dil: varsayılan Türkçe. `?lang=en` veya `?lang=tr` seçimi `lang` çerezine yazılır.
@@ -41,12 +41,17 @@ Hepsi isteğe bağlıdır; hiçbiri yokken uygulama yine açılır.
 | Değişken | Anlamı |
 |---|---|
 | `PORT` | Dinlenecek port (varsayılan 8080) |
-| `VK_LLM_URL` (veya `VK_LLM_BASE_URL`), `VK_LLM_API_KEY` (veya `VK_LLM_KEY`), `VK_LLM_MODEL` | OpenAI uyumlu AI geçidi |
-| `VK_MAIL_URL`, `VK_MAIL_API_KEY` (veya `VK_MAIL_KEY`), `VK_MAIL_TO`, `VK_MAIL_FROM` | JSON kabul eden e-posta geçidi |
-| `VK_AUTH_URL`, `VK_AUTH_PATH` | SSO geçidi; giriş `{URL}/{PATH}/start?rd=…`, çıkış `{URL}/{PATH}/sign_out?rd=/` |
+| `VK_LLM_API_KEY`, `VK_LLM_BASE_URL`, `VK_AVAILABLE_LLM_MODELS` | VibeHub AI geçidi (OpenAI uyumlu). Platform AI açılınca kendisi ekler |
+| `LLM_MODEL` | İsteğe bağlı model tercihi; `VK_AVAILABLE_LLM_MODELS` içinde değilse ilk model kullanılır |
+| `VK_MAIL_API_URL`, `VK_MAIL_TOKEN` (`VK_MAIL_USER`) | VibeHub e-posta geçidi. Platform mail açılınca kendisi ekler |
+| `CONTACT_TO` | İletişim formunun gideceği adres (bizim ayarımız, VibeHub'da servis ortam değişkeni olarak girilir) |
+| `VK_AUTH_URL`, `VK_AUTH_PATH`, `VK_APP_URL` | VibeHub giriş proxy'si. "Require authentication" açılınca platform kendisi ekler |
+| `SESSION_SECRET` | Giriş çerezini imzalayan gizli anahtar (servis ortam değişkeni, secret). Yoksa her yeniden başlatmada oturumlar sıfırlanır |
 | `DATABASE_URL`, `REDIS_URL`, `RUSTFS_*` | Yalnızca var/yok kontrol edilir, değerleri gösterilmez |
 
-**Not:** `VK_LLM_*`, `VK_MAIL_*` ve `VK_AUTH_*` değişkenlerinin tam adları ve SSO'nun kullanıcıyı hangi başlıkla ilettiği, VibeHub'ın `.vibehub/` ve `docs/` dosyalarına göre doğrulanmalı. Kod şu başlıklardan birini okur: `X-Auth-Request-Email`, `X-Forwarded-Email`, `X-Auth-Request-User`, `X-Forwarded-User`.
+`VK_*` adları platforma ayrılmıştır; elle eklenmez.
+
+Giriş akışı (VibeHub `vibehub-app-auth` belgesine göre): oturum yoksa `{VK_AUTH_URL}/auth/{VK_AUTH_PATH}/login?return_to=…` adresine yönlendirilir, dönüşteki `?code=` sunucudan `POST …/token` ile takas edilir, kullanıcı `user_key` ile imzalı bir çerezde tutulur ve adres `code` olmadan temizlenir. Sunucuda oturum deposu yoktur.
 
 ## Platform kuralları
 
@@ -59,6 +64,6 @@ Hepsi isteğe bağlıdır; hiçbiri yokken uygulama yine açılır.
 
 Bkz. [docs/AI-LOG.md](docs/AI-LOG.md).
 
-## VibeHub seed dosyaları (eksik)
+## VibeHub seed dosyaları
 
-Bu repo boş açıldı: `AGENTS.md`, `.vibehub/` ve VibeHub'ın `docs/` şablonları henüz yok. Bu yüzden `VK_*` değişken adları ve SSO başlıkları tahmindir. VibeHub örnek dosyaları eklenince bu adlar onlarla karşılaştırılıp düzeltilmeli. Dockerfile `.vibehub/samples/` içinden hiçbir şey kopyalamaz.
+Repo boş açıldığı için `AGENTS.md` ve `.vibehub/samples/` yok. Ortam değişkeni adları ve giriş akışı VibeHub'ın kendi belgelerinden (bootstrap, `vibehub-app-auth`, `ai-gateway-app-integration`, `mail-app-integration`, içerik v139) alındı. Dockerfile `.vibehub/samples/` içinden hiçbir şey kopyalamaz.

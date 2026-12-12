@@ -18,17 +18,20 @@ var templateFS embed.FS
 var staticFS embed.FS
 
 // App wires config, templates and outbound clients together. It holds no
-// per-user state, so any number of replicas can run side by side.
+// per-user state (login lives in a signed cookie), so any number of replicas
+// can run side by side.
 type App struct {
 	cfg   Config
 	pages map[string]*template.Template
 	ready atomic.Bool
 	http  *http.Client
+	// sessKey signs the login cookie; see auth.go.
+	sessKey []byte
 }
 
 // NewApp parses templates and marks the app ready.
 func NewApp(cfg Config) (*App, error) {
-	a := &App{cfg: cfg, pages: map[string]*template.Template{}, http: &http.Client{Timeout: 60 * time.Second}}
+	a := &App{cfg: cfg, pages: map[string]*template.Template{}, http: &http.Client{Timeout: 60 * time.Second}, sessKey: sessionKey(cfg.Auth.SessionSecret)}
 	for _, page := range []string{"home", "chat", "mail", "app"} {
 		t, err := template.New("layout.html").ParseFS(templateFS, "web/templates/layout.html", "web/templates/"+page+".html")
 		if err != nil {
@@ -62,7 +65,7 @@ func (a *App) Routes() http.Handler {
 	site.HandleFunc("GET /login", a.login)
 	site.HandleFunc("GET /logout", a.logout)
 
-	root.Handle("/", securityHeaders(logRequests(site)))
+	root.Handle("/", securityHeaders(logRequests(a.withCodeExchange(site))))
 	return root
 }
 
@@ -102,9 +105,10 @@ func (d pageData) T(key string) string { return d.tr(key) }
 
 func (a *App) data(w http.ResponseWriter, r *http.Request, active string) pageData {
 	lang := detectLang(w, r)
+	u, _ := a.currentUser(r)
 	return pageData{
 		Lang: lang, tr: T(lang), Path: r.URL.Path, Active: active,
-		User: currentUser(r), AuthOn: a.cfg.Auth.Enabled(),
+		User: u.display(), AuthOn: a.cfg.Auth.Enabled(),
 		LLMOn: a.cfg.LLM.Enabled(), MailOn: a.cfg.Mail.Enabled(),
 		Comps: a.cfg.Components, Form: map[string]string{},
 	}

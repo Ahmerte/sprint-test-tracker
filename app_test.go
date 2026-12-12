@@ -51,7 +51,7 @@ func TestDefaultPort(t *testing.T) {
 }
 
 func TestHealthProbesBypassAuth(t *testing.T) {
-	a := newTestApp(t, map[string]string{"VK_AUTH_URL": "https://sso.example", "VK_AUTH_PATH": "/oauth2"})
+	a := newTestApp(t, map[string]string{"VK_AUTH_URL": "https://sso.example", "VK_AUTH_PATH": "p/web", "VK_APP_URL": "https://app.example"})
 	h := a.Routes()
 	for _, p := range []string{"/healthz", "/readyz"} {
 		if rec := do(t, h, "GET", p, nil, nil); rec.Code != 200 {
@@ -130,8 +130,9 @@ func TestControlPanelNeverShowsSecrets(t *testing.T) {
 		"REDIS_URL":         "redis://:SuperSecretRedis@r:6379",
 		"RUSTFS_ACCESS_KEY": "SuperSecretRustKey",
 		"RUSTFS_SECRET_KEY": "SuperSecretRustSecret",
-		"VK_LLM_URL":        "http://llm.local/v1",
-		"VK_LLM_API_KEY":    "SuperSecretLLM",
+		"VK_LLM_BASE_URL":         "http://llm.local",
+		"VK_LLM_API_KEY":          "SuperSecretLLM",
+		"VK_AVAILABLE_LLM_MODELS": `["m1"]`,
 	}
 	body := do(t, newTestApp(t, secrets).Routes(), "GET", "/app", nil, nil).Body.String()
 	for k, v := range secrets {
@@ -181,7 +182,7 @@ func TestChatCallsGateway(t *testing.T) {
 		_, _ = w.Write([]byte(`{"choices":[{"message":{"role":"assistant","content":"Merhaba!"}}]}`))
 	}))
 	defer llm.Close()
-	h := newTestApp(t, map[string]string{"VK_LLM_URL": llm.URL + "/v1", "VK_LLM_API_KEY": "k1", "VK_LLM_MODEL": "m1"}).Routes()
+	h := newTestApp(t, map[string]string{"VK_LLM_BASE_URL": llm.URL, "VK_LLM_API_KEY": "k1", "VK_AVAILABLE_LLM_MODELS": `["m0","m1"]`, "LLM_MODEL": "m1"}).Routes()
 	rec := do(t, h, "POST", "/api/chat", strings.NewReader(`{"message":"selam"}`), nil)
 	if rec.Code != 200 || !strings.Contains(rec.Body.String(), "Merhaba!") {
 		t.Fatalf("chat = %d %s", rec.Code, rec.Body.String())
@@ -209,17 +210,26 @@ func TestMailDisabled(t *testing.T) {
 
 func TestMailSends(t *testing.T) {
 	var got map[string]any
+	var gotAuth string
 	gw := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotAuth = r.Header.Get("Authorization")
 		_ = json.NewDecoder(r.Body).Decode(&got)
 		w.WriteHeader(http.StatusAccepted)
 	}))
 	defer gw.Close()
-	h := newTestApp(t, map[string]string{"VK_MAIL_URL": gw.URL, "VK_MAIL_TO": "team@example.com"}).Routes()
+	h := newTestApp(t, map[string]string{"VK_MAIL_API_URL": gw.URL, "VK_MAIL_TOKEN": "t1", "CONTACT_TO": "team@example.com"}).Routes()
 	form := url.Values{"name": {"Ayşe"}, "email": {"ayse@example.com"}, "message": {"Merhaba"}}
 	hdr := map[string]string{"Content-Type": "application/x-www-form-urlencoded", "Origin": "http://example.com"}
 	rec := do(t, h, "POST", "/mail", strings.NewReader(form.Encode()), hdr)
-	if rec.Code != 200 || got["to"] != "team@example.com" || got["reply_to"] != "ayse@example.com" {
+	to, _ := got["to"].([]any)
+	if rec.Code != 200 || len(to) != 1 || to[0] != "team@example.com" || gotAuth != "Bearer t1" {
 		t.Fatalf("mail = %d, payload %v", rec.Code, got)
+	}
+	if _, ok := got["from"]; ok {
+		t.Fatal("mail gateway payload must not set from")
+	}
+	if !strings.Contains(got["text"].(string), "ayse@example.com") {
+		t.Fatal("visitor address should be in the text")
 	}
 	bad := url.Values{"name": {"x"}, "email": {"not-an-email"}, "message": {"m"}}
 	if rec := do(t, h, "POST", "/mail", strings.NewReader(bad.Encode()), hdr); rec.Code != http.StatusUnprocessableEntity {
@@ -232,29 +242,78 @@ func TestMailSends(t *testing.T) {
 }
 
 func TestSSO(t *testing.T) {
-	h := newTestApp(t, map[string]string{"VK_AUTH_URL": "https://sso.example/", "VK_AUTH_PATH": "oauth2"}).Routes()
-	rec := do(t, h, "GET", "/login?next=/chat", nil, nil)
-	if loc := rec.Header().Get("Location"); loc != "https://sso.example/oauth2/start?rd=%2Fchat" {
-		t.Fatalf("login redirect = %q", loc)
+	var gotCode string
+	proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != "POST" || r.URL.Path != "/auth/proj-1/web/token" {
+			t.Errorf("token call = %s %s", r.Method, r.URL.Path)
+		}
+		_ = r.ParseForm()
+		gotCode = r.PostForm.Get("code")
+		if gotCode == "used" {
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		_, _ = w.Write([]byte(`{"user_key":"idp1:abc","email":"student@example.com","name":"Öğrenci"}`))
+	}))
+	defer proxy.Close()
+	env := map[string]string{"VK_AUTH_URL": proxy.URL + "/", "VK_AUTH_PATH": "proj-1/web", "VK_APP_URL": "https://app.example", "SESSION_SECRET": "s"}
+	h := newTestApp(t, env).Routes()
+
+	want := proxy.URL + "/auth/proj-1/web/login?return_to=" + url.QueryEscape("https://app.example/chat")
+	if loc := do(t, h, "GET", "/login?next=/chat", nil, nil).Header().Get("Location"); loc != want {
+		t.Fatalf("login redirect = %q, want %q", loc, want)
 	}
 	if loc := do(t, h, "GET", "/login?next=//evil.example", nil, nil).Header().Get("Location"); strings.Contains(loc, "evil") {
 		t.Fatalf("open redirect: %q", loc)
 	}
-	rec = do(t, h, "GET", "/app", nil, map[string]string{"X-Auth-Request-Email": "student@example.com"})
-	if rec.Code != 200 || !strings.Contains(rec.Body.String(), "student@example.com") {
-		t.Fatalf("signed-in /app = %d", rec.Code)
+	if rec := do(t, h, "GET", "/app", nil, nil); rec.Code != http.StatusFound {
+		t.Fatalf("/app without session = %d, want 302", rec.Code)
 	}
 	if rec := do(t, h, "POST", "/api/chat", strings.NewReader(`{}`), nil); rec.Code != http.StatusUnauthorized {
-		t.Fatalf("api without user = %d, want 401", rec.Code)
+		t.Fatalf("api without session = %d, want 401", rec.Code)
 	}
-	if loc := do(t, h, "GET", "/logout", nil, nil).Header().Get("Location"); !strings.HasPrefix(loc, "https://sso.example/oauth2/sign_out") {
+	if rec := do(t, h, "GET", "/static/css/site.css", nil, nil); rec.Code != 200 {
+		t.Fatalf("static assets must not need login, got %d", rec.Code)
+	}
+
+	// Callback: ?code= is exchanged, a cookie is set, and the URL is cleaned.
+	rec := do(t, h, "GET", "/app?code=c1", nil, nil)
+	if rec.Code != http.StatusFound || rec.Header().Get("Location") != "/app" || gotCode != "c1" {
+		t.Fatalf("callback = %d %q code=%q", rec.Code, rec.Header().Get("Location"), gotCode)
+	}
+	cookie := rec.Result().Cookies()[0]
+	rec = do(t, h, "GET", "/app", nil, map[string]string{"Cookie": cookie.Name + "=" + cookie.Value})
+	if rec.Code != 200 || !strings.Contains(rec.Body.String(), "Öğrenci") {
+		t.Fatalf("signed-in /app = %d", rec.Code)
+	}
+	// A tampered cookie is rejected.
+	if rec := do(t, h, "GET", "/app", nil, map[string]string{"Cookie": cookie.Name + "=x" + cookie.Value}); rec.Code != http.StatusFound {
+		t.Fatalf("tampered cookie = %d, want 302", rec.Code)
+	}
+	// A failed exchange restarts login and sets no session.
+	rec = do(t, h, "GET", "/app?code=used", nil, nil)
+	if !strings.Contains(rec.Header().Get("Location"), "/auth/proj-1/web/login") || len(rec.Result().Cookies()) != 0 {
+		t.Fatalf("failed exchange = %q", rec.Header().Get("Location"))
+	}
+	wantOut := proxy.URL + "/auth/proj-1/web/logout?return_to=" + url.QueryEscape("https://app.example/")
+	if loc := do(t, h, "GET", "/logout", nil, nil).Header().Get("Location"); loc != wantOut {
 		t.Fatalf("logout redirect = %q", loc)
 	}
 }
 
-func TestSSORequiresBothVars(t *testing.T) {
-	if (AuthConfig{URL: "https://sso.example"}).Enabled() {
-		t.Fatal("SSO must stay off when VK_AUTH_PATH is missing")
+func TestSSORequiresAllVars(t *testing.T) {
+	if (AuthConfig{URL: "https://sso.example", Path: "p"}).Enabled() {
+		t.Fatal("login must stay off when VK_APP_URL is missing")
+	}
+}
+
+func TestLLMConfig(t *testing.T) {
+	c := LoadConfig(envFrom(map[string]string{"VK_LLM_BASE_URL": "http://gw/", "VK_LLM_API_KEY": "k", "VK_AVAILABLE_LLM_MODELS": `["a","b"]`, "LLM_MODEL": "zzz"})).LLM
+	if c.BaseURL != "http://gw/v1" || c.Model != "a" || !c.Enabled() {
+		t.Fatalf("llm config = %+v", c)
+	}
+	if LoadConfig(envFrom(map[string]string{"VK_LLM_BASE_URL": "http://gw/v1"})).LLM.Enabled() {
+		t.Fatal("AI must be off without VK_LLM_API_KEY")
 	}
 }
 

@@ -93,16 +93,14 @@ func (a *App) mailSubmit(w http.ResponseWriter, r *http.Request) {
 	a.render(w, "mail", d, http.StatusOK)
 }
 
-// sendMail posts a JSON message to the platform mail gateway.
+// sendMail posts a message to the VibeHub mail gateway (VK_MAIL_API_URL).
+// The platform picks the sender, so there is no "from" field; the visitor's
+// address goes in the text so the team can reply.
 func (a *App) sendMail(ctx context.Context, f contactForm) error {
 	payload := map[string]any{
-		"to":       a.cfg.Mail.To,
-		"reply_to": f.Email,
-		"subject":  "Contact form: " + f.Name,
-		"text":     fmt.Sprintf("From: %s <%s>\n\n%s", f.Name, f.Email, f.Message),
-	}
-	if a.cfg.Mail.From != "" {
-		payload["from"] = a.cfg.Mail.From
+		"to":      []string{a.cfg.Mail.To},
+		"subject": "Contact form: " + f.Name,
+		"text":    fmt.Sprintf("From: %s <%s>\n\n%s", f.Name, f.Email, f.Message),
 	}
 	body, _ := json.Marshal(payload)
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, a.cfg.Mail.URL, bytes.NewReader(body))
@@ -110,15 +108,13 @@ func (a *App) sendMail(ctx context.Context, f contactForm) error {
 		return err
 	}
 	req.Header.Set("Content-Type", "application/json")
-	if a.cfg.Mail.Key != "" {
-		req.Header.Set("Authorization", "Bearer "+a.cfg.Mail.Key)
-	}
+	req.Header.Set("Authorization", "Bearer "+a.cfg.Mail.Token)
 	resp, err := a.http.Do(req)
 	if err != nil {
 		return err
 	}
 	defer resp.Body.Close()
-	if resp.StatusCode < 200 || resp.StatusCode > 299 {
+	if resp.StatusCode != http.StatusAccepted && resp.StatusCode != http.StatusOK {
 		return fmt.Errorf("mail status %d", resp.StatusCode)
 	}
 	return nil

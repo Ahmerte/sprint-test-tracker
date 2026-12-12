@@ -3,8 +3,9 @@
 - `main.go`: server, SIGTERM handling, 20 s graceful shutdown.
 - `config.go`: reads all config from env vars; components detected by presence only.
 - `app.go`: routes. `/healthz` and `/readyz` sit on the outer mux, outside auth and logging.
-- `auth.go`: optional SSO via a forward-auth gateway; no sessions are stored in the app.
-- `chat.go`: `/api/chat` calls an OpenAI-compatible `/chat/completions`.
-- `mail.go`: contact form posts JSON to the mail gateway; same-origin check and honeypot.
+- `auth.go`: optional VibeHub login proxy (redirect, `?code=` exchange, logout); the user is kept in an HMAC-signed cookie keyed on `user_key`, so there is no server-side session store.
+- `chat.go`: `/api/chat` calls the VibeHub AI gateway (`VK_LLM_BASE_URL` + `/v1/chat/completions`) with a model from `VK_AVAILABLE_LLM_MODELS`.
+- `mail.go`: contact form posts `{to, subject, text}` to `VK_MAIL_API_URL` with `VK_MAIL_TOKEN` (no `from`); recipient is `CONTACT_TO`; same-origin check and honeypot.
 - `i18n.go`: TR/EN strings; the test suite checks both languages have the same keys.
 - `web/`: embedded templates and static files (CSS, JS, SVG, fonts). Strict CSP, no inline scripts.
+- Runtime image: `alpine:3.21.10` plus `apk upgrade` so fixed busybox/zlib packages are installed (image scan blocks on high findings).
