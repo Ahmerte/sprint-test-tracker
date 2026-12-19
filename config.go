@@ -10,9 +10,12 @@ import (
 // Secret values are kept here only to be used, never to be rendered.
 type Config struct {
 	Port string
-	LLM  LLMConfig
-	Mail MailConfig
-	Auth AuthConfig
+	// DatabaseURL is the PostgreSQL connection string (DATABASE_URL, secret).
+	// VibeHub sets it when the PostgreSQL component is linked. Never logged.
+	DatabaseURL string
+	LLM         LLMConfig
+	Mail        MailConfig
+	Auth        AuthConfig
 	// Components is the presence (never the value) of linked platform components.
 	Components []Component
 }
@@ -71,7 +74,8 @@ func LoadConfig(getenv func(string) string) Config {
 		return ""
 	}
 	cfg := Config{
-		Port: first("PORT"),
+		Port:        first("PORT"),
+		DatabaseURL: first("DATABASE_URL"),
 		LLM: LLMConfig{
 			BaseURL: llmBase(first("VK_LLM_BASE_URL")),
 			Key:     first("VK_LLM_API_KEY"),

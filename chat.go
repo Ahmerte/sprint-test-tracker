@@ -34,12 +34,6 @@ type chatRequest struct {
 	Lang    string        `json:"lang"`
 }
 
-func writeJSON(w http.ResponseWriter, status int, v any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(v)
-}
-
 func (a *App) chatAPI(w http.ResponseWriter, r *http.Request) {
 	if !a.cfg.LLM.Enabled() {
 		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "AI not configured"})
