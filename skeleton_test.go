@@ -184,6 +184,14 @@ func TestSchemaRules(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// Two active projects cannot share a name (case-insensitive); archived ones can.
+	if err := exec(`INSERT INTO projects (name) VALUES ('p')`); !isUniqueViolation(err) {
+		t.Fatalf("duplicate active project name: err = %v, want unique violation", err)
+	}
+	if err := exec(`INSERT INTO projects (name, archived) VALUES ('P', true)`); err != nil {
+		t.Fatalf("archived project with same name: %v", err)
+	}
+
 	// Only one active sprint per project, reported as a unique violation (409).
 	if err := exec(`INSERT INTO sprints (project_id, name, start_date, end_date, status)
 		VALUES ($1, 'S1', '2026-12-01', '2026-12-14', 'active')`, pid); err != nil {
