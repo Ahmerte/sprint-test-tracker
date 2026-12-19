@@ -26,6 +26,23 @@ func main() {
 		os.Exit(1)
 	}
 
+	// The database is optional so the app still starts before PostgreSQL is
+	// linked on VibeHub. When DATABASE_URL is set, a connection or migration
+	// failure stops the app: better to fail loudly than to run half-working.
+	if cfg.DatabaseURL != "" {
+		store, err := OpenStore(context.Background(), cfg.DatabaseURL)
+		if err != nil {
+			logger.Error("database connect failed", "err", err)
+			os.Exit(1)
+		}
+		defer store.Close()
+		if err := store.Migrate(context.Background()); err != nil {
+			logger.Error("database migration failed", "err", err)
+			os.Exit(1)
+		}
+		app.store = store
+	}
+
 	srv := &http.Server{
 		Addr:              ":" + cfg.Port,
 		Handler:           app.Routes(),
@@ -40,7 +57,7 @@ func main() {
 
 	go func() {
 		logger.Info("listening", "port", cfg.Port,
-			"llm", cfg.LLM.Enabled(), "mail", cfg.Mail.Enabled(), "auth", cfg.Auth.Enabled())
+			"llm", cfg.LLM.Enabled(), "mail", cfg.Mail.Enabled(), "auth", cfg.Auth.Enabled(), "db", app.store != nil)
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			logger.Error("server error", "err", err)
 			os.Exit(1)

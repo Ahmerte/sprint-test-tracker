@@ -126,10 +126,10 @@ func TestMessageKeysMatch(t *testing.T) {
 
 func TestControlPanelNeverShowsSecrets(t *testing.T) {
 	secrets := map[string]string{
-		"DATABASE_URL":      "postgres://u:SuperSecretDB@db:5432/x",
-		"REDIS_URL":         "redis://:SuperSecretRedis@r:6379",
-		"RUSTFS_ACCESS_KEY": "SuperSecretRustKey",
-		"RUSTFS_SECRET_KEY": "SuperSecretRustSecret",
+		"DATABASE_URL":            "postgres://u:SuperSecretDB@db:5432/x",
+		"REDIS_URL":               "redis://:SuperSecretRedis@r:6379",
+		"RUSTFS_ACCESS_KEY":       "SuperSecretRustKey",
+		"RUSTFS_SECRET_KEY":       "SuperSecretRustSecret",
 		"VK_LLM_BASE_URL":         "http://llm.local",
 		"VK_LLM_API_KEY":          "SuperSecretLLM",
 		"VK_AVAILABLE_LLM_MODELS": `["m1"]`,

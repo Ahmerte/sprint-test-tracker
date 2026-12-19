@@ -114,3 +114,7 @@ a{color:var(--navy-2)}
 .site-footer{background:var(--navy);color:#cfd6e6;padding:22px 0;border-top:3px solid var(--crimson)}
 .footer-note{margin:0;font-weight:700;color:#fff}
 .footer-small{margin:4px 0 0;font-size:.8rem}
+
+/* ---- Tracker shared (Mert): status pills used by statusPill() ---- */
+.pill-pass{color:var(--ok)}
+.pill-fail{color:#c8102e}

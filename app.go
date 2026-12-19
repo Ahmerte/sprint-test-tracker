@@ -7,11 +7,13 @@ import (
 	"io/fs"
 	"log/slog"
 	"net/http"
+	"path"
+	"strings"
 	"sync/atomic"
 	"time"
 )
 
-//go:embed web/templates/*.html
+//go:embed web/templates/*.html web/templates/pages/*.html
 var templateFS embed.FS
 
 //go:embed web/static
@@ -27,17 +29,39 @@ type App struct {
 	http  *http.Client
 	// sessKey signs the login cookie; see auth.go.
 	sessKey []byte
+	// store is the PostgreSQL store. nil when DATABASE_URL is not set; data
+	// screens then show "database is not configured" (see needStore).
+	store *Store
+}
+
+// templateFuncs are available in every template.
+var templateFuncs = template.FuncMap{
+	"statusPill": statusPill,
 }
 
 // NewApp parses templates and marks the app ready.
 func NewApp(cfg Config) (*App, error) {
 	a := &App{cfg: cfg, pages: map[string]*template.Template{}, http: &http.Client{Timeout: 60 * time.Second}, sessKey: sessionKey(cfg.Auth.SessionSecret)}
 	for _, page := range []string{"home", "chat", "mail", "app"} {
-		t, err := template.New("layout.html").ParseFS(templateFS, "web/templates/layout.html", "web/templates/"+page+".html")
+		t, err := template.New("layout.html").Funcs(templateFuncs).ParseFS(templateFS, "web/templates/layout.html", "web/templates/"+page+".html")
 		if err != nil {
 			return nil, err
 		}
 		a.pages[page] = t
+	}
+	// Every file in web/templates/pages/ is a page; its name is the file name
+	// without ".html" (pages/project_list.html -> "project_list").
+	files, err := fs.Glob(templateFS, "web/templates/pages/*.html")
+	if err != nil {
+		return nil, err
+	}
+	for _, f := range files {
+		name := strings.TrimSuffix(path.Base(f), ".html")
+		t, err := template.New("layout.html").Funcs(templateFuncs).ParseFS(templateFS, "web/templates/layout.html", f)
+		if err != nil {
+			return nil, err
+		}
+		a.pages[name] = t
 	}
 	a.ready.Store(true)
 	return a, nil
@@ -64,6 +88,12 @@ func (a *App) Routes() http.Handler {
 	site.HandleFunc("GET /app", a.requireAuth(a.appPage))
 	site.HandleFunc("GET /login", a.login)
 	site.HandleFunc("GET /logout", a.logout)
+
+	// Tracker routes: each team member registers theirs in their own file.
+	a.registerProjectRoutes(site)  // projects.go  (Adnan)
+	a.registerTestCaseRoutes(site) // testcases.go (Umut)
+	a.registerSprintRoutes(site)   // sprints.go   (Emirhan)
+	a.registerRunRoutes(site)      // runs.go      (Murat)
 
 	root.Handle("/", securityHeaders(logRequests(a.withCodeExchange(site))))
 	return root
@@ -98,6 +128,8 @@ type pageData struct {
 	Flash    string
 	FlashErr bool
 	Form     map[string]string
+	// Data is the page-specific value passed to renderPage. In templates: {{.Data.Something}}.
+	Data any
 }
 
 // T translates a UI text key into the page language.
@@ -124,6 +156,25 @@ func (a *App) render(w http.ResponseWriter, page string, d pageData, status int)
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(status)
 	_, _ = buf.WriteTo(w)
+}
+
+// renderPage renders a page from web/templates/pages/ with status 200.
+// data is available in the template as .Data.
+func (a *App) renderPage(w http.ResponseWriter, r *http.Request, page string, data any) {
+	a.renderPageStatus(w, r, page, data, http.StatusOK)
+}
+
+// renderPageStatus is renderPage with an explicit status code (e.g. 400 when
+// a form is shown again with a validation error).
+func (a *App) renderPageStatus(w http.ResponseWriter, r *http.Request, page string, data any, status int) {
+	if _, ok := a.pages[page]; !ok {
+		slog.Error("unknown page", "page", page)
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+	d := a.data(w, r, "tracker")
+	d.Data = data
+	a.render(w, page, d, status)
 }
 
 func (a *App) home(w http.ResponseWriter, r *http.Request) {

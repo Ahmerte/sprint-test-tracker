@@ -47,11 +47,41 @@ Hepsi isteğe bağlıdır; hiçbiri yokken uygulama yine açılır.
 | `CONTACT_TO` | İletişim formunun gideceği adres (bizim ayarımız, VibeHub'da servis ortam değişkeni olarak girilir) |
 | `VK_AUTH_URL`, `VK_AUTH_PATH`, `VK_APP_URL` | VibeHub giriş proxy'si. "Require authentication" açılınca platform kendisi ekler |
 | `SESSION_SECRET` | Giriş çerezini imzalayan gizli anahtar (servis ortam değişkeni, secret). Yoksa her yeniden başlatmada oturumlar sıfırlanır |
-| `DATABASE_URL`, `REDIS_URL`, `RUSTFS_*` | Yalnızca var/yok kontrol edilir, değerleri gösterilmez |
+| `DATABASE_URL` | PostgreSQL bağlantısı (secret). Varsa açılışta bağlanır ve şemayı uygular; değeri hiç gösterilmez veya loglanmaz |
+| `REDIS_URL`, `RUSTFS_*` | Yalnızca var/yok kontrol edilir, değerleri gösterilmez |
 
 `VK_*` adları platforma ayrılmıştır; elle eklenmez.
 
 Giriş akışı (VibeHub `vibehub-app-auth` belgesine göre): oturum yoksa `{VK_AUTH_URL}/auth/{VK_AUTH_PATH}/login?return_to=…` adresine yönlendirilir, dönüşteki `?code=` sunucudan `POST …/token` ile takas edilir, kullanıcı `user_key` ile imzalı bir çerezde tutulur ve adres `code` olmadan temizlenir. Sunucuda oturum deposu yoktur.
+
+## Sprint Test Tracker geliştirme (ekip)
+
+Takip uygulaması bu repoda adım adım yazılıyor. Ortak iskelet:
+
+| Dosya | Ne |
+|---|---|
+| `migrations/001_schema.sql` | Ortak şema. Açılışta `Store.Migrate` uygular (`schema_migrations` tablosu). Değişiklik yeni numaralı dosyayla |
+| `db.go` | `Store`, `OpenStore`, `Migrate`, `ProjectArchived`, `ErrNotFound`, `isUniqueViolation` |
+| `models.go` | Ortak tipler ve sabitler |
+| `api.go` | `writeJSON`, `writeError`, `writeInternal`, `decodeJSON`, `pathID`, `needStore`, `currentUserName` |
+| `status.go` | Türetilen durum fonksiyonları (sahibi Murat) ve `statusPill` |
+| `projects.go`, `testcases.go`, `sprints.go`, `runs.go` | Kişi başına rota dosyaları (Adnan, Umut, Emirhan, Murat) |
+| `web/templates/pages/*.html` | Kendiliğinden yüklenen sayfalar, `a.renderPage(w, r, "ad", data)` |
+| `docs/ai-log/` | Kişi başına AI günlüğü |
+
+`DATABASE_URL` yoksa uygulama yine açılır; veri ekranları 503 ve "Database not configured" döner.
+
+Yerelde veritabanıyla:
+
+```bash
+docker run --rm -d --name stt-db -e POSTGRES_PASSWORD=devonly -p 5432:5432 postgres:17-alpine
+export TEST_DATABASE_URL='postgres://postgres:devonly@localhost:5432/postgres?sslmode=disable'
+export DATABASE_URL="$TEST_DATABASE_URL"
+go test ./...   # TEST_DATABASE_URL yoksa veritabanı testleri atlanır
+go run .
+```
+
+`devonly` sadece yerel geliştirme parolasıdır; gerçek bağlantı adresi hiçbir dosyaya yazılmaz.
 
 ## Platform kuralları
 
