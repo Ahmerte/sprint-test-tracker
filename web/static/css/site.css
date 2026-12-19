@@ -118,3 +118,11 @@ a{color:var(--navy-2)}
 /* ---- Tracker shared (Mert): status pills used by statusPill() ---- */
 .pill-pass{color:var(--ok)}
 .pill-fail{color:#c8102e}
+
+/* ---- Projects, epics, requirements (Adnan) ---- */
+.breadcrumb{color:var(--muted);font-size:.9rem;overflow-wrap:anywhere}
+.actions{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin:18px 0}
+.btn-light{background:#fff;color:var(--crimson)}
+.btn-light:hover{color:#fff}
+.long-text{white-space:pre-line;overflow-wrap:anywhere;max-width:75ch}
+.clip{max-width:420px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

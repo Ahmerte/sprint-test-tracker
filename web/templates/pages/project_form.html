@@ -1,0 +1,21 @@
+{{define "title"}}{{if .Data.Project}}Edit project{{else}}New project{{end}}{{end}}
+{{define "content"}}
+<section class="wrap page" lang="en">
+  <nav class="breadcrumb" aria-label="breadcrumb">
+    <a href="/projects">Projects</a> /
+    {{with .Data.Project}}<a href="/projects/{{.ID}}">{{.Name}}</a> / <span>Edit</span>{{else}}<span>New project</span>{{end}}
+  </nav>
+  <h1>{{if .Data.Project}}Edit project{{else}}New project{{end}}</h1>
+  {{if .Data.Error}}<div class="notice notice-err" role="alert">{{.Data.Error}}</div>{{end}}
+  <form class="form" method="post" action="{{if .Data.Project}}/projects/{{.Data.Project.ID}}/edit{{else}}/projects{{end}}">
+    <fieldset>
+      <label>Name<input name="name" maxlength="200" required value="{{.Data.Input.Name}}"></label>
+      <label>Description<textarea name="description" rows="6" maxlength="5000">{{.Data.Input.Description}}</textarea></label>
+      <div class="actions">
+        <button class="btn" type="submit">{{if .Data.Project}}Save{{else}}Create project{{end}}</button>
+        <a href="{{if .Data.Project}}/projects/{{.Data.Project.ID}}{{else}}/projects{{end}}">Cancel</a>
+      </div>
+    </fieldset>
+  </form>
+</section>
+{{end}}

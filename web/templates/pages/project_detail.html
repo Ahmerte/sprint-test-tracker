@@ -1,0 +1,18 @@
+{{define "title"}}{{.Data.Name}}{{end}}
+{{define "content"}}
+<section class="wrap page" lang="en">
+  <nav class="breadcrumb" aria-label="breadcrumb"><a href="/projects">Projects</a> / <span>{{.Data.Name}}</span></nav>
+  <h1>{{.Data.Name}}</h1>
+  {{if .Data.Archived}}<div class="notice notice-off" role="status">This project is archived and read-only.</div>{{end}}
+  {{if .Data.Description}}<p class="long-text">{{.Data.Description}}</p>{{else}}<p class="muted">No description.</p>{{end}}
+  <p class="muted">Created {{.Data.CreatedAt.Format "2006-01-02"}} · Updated {{.Data.UpdatedAt.Format "2006-01-02"}}</p>
+  <div class="actions">
+    {{if .Data.Archived}}
+    <form method="post" action="/projects/{{.Data.ID}}/unarchive"><button class="btn" type="submit">Unarchive</button></form>
+    {{else}}
+    <a class="btn" href="/projects/{{.Data.ID}}/edit">Edit</a>
+    <form method="post" action="/projects/{{.Data.ID}}/archive"><button class="btn btn-light" type="submit">Archive</button></form>
+    {{end}}
+  </div>
+</section>
+{{end}}
