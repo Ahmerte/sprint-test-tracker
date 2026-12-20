@@ -324,3 +324,21 @@ func TestSecurityHeaders(t *testing.T) {
 		t.Fatalf("CSP should only allow self: %q", csp)
 	}
 }
+
+// Every page must link site.css with its version, and that address must work.
+func TestStylesheetHasVersion(t *testing.T) {
+	h := newTestApp(t, map[string]string{}).Routes()
+
+	page := httptest.NewRecorder()
+	h.ServeHTTP(page, httptest.NewRequest("GET", "/", nil))
+	address := "/static/css/site.css?v=" + cssVersion
+	if cssVersion == "" || !strings.Contains(page.Body.String(), `href="`+address+`"`) {
+		t.Fatalf("page does not link %s", address)
+	}
+
+	css := httptest.NewRecorder()
+	h.ServeHTTP(css, httptest.NewRequest("GET", address, nil))
+	if css.Code != http.StatusOK {
+		t.Fatalf("stylesheet: got %d, want 200", css.Code)
+	}
+}

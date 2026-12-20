@@ -2,7 +2,9 @@ package main
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"embed"
+	"encoding/hex"
 	"html/template"
 	"io/fs"
 	"log/slog"
@@ -37,6 +39,22 @@ type App struct {
 // templateFuncs are available in every template.
 var templateFuncs = template.FuncMap{
 	"statusPill": statusPill,
+	"cssVersion": func() string { return cssVersion },
+}
+
+// cssVersion changes whenever site.css changes. layout.html adds it to the
+// address (site.css?v=...), so browsers load a new file after a release
+// instead of showing the old one from their cache for a day.
+var cssVersion = fileVersion("web/static/css/site.css")
+
+// fileVersion returns a short fingerprint of an embedded static file.
+func fileVersion(name string) string {
+	content, err := staticFS.ReadFile(name)
+	if err != nil {
+		panic(err) // the file is embedded at build time, so this is a wrong name
+	}
+	sum := sha256.Sum256(content)
+	return hex.EncodeToString(sum[:4])
 }
 
 // NewApp parses templates and marks the app ready.
