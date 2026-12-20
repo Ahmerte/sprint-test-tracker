@@ -8,7 +8,7 @@
     {{if .Data.ShowArchived}}<a href="/projects">Hide archived</a>{{else}}<a href="/projects?archived=1">Show archived</a>{{end}}
   </div>
   {{if .Data.Projects}}
-  <table class="table">
+  <div class="table-scroll"><table class="table">
     <thead><tr><th>Name</th><th>Description</th><th>Created</th></tr></thead>
     <tbody>
     {{range .Data.Projects}}
@@ -19,7 +19,7 @@
       </tr>
     {{end}}
     </tbody>
-  </table>
+  </table></div>
   {{else}}
   <p class="muted">No projects yet. Create the first one.</p>
   {{end}}

@@ -1,0 +1,44 @@
+{{define "title"}}{{if .Data.Requirement}}Edit requirement{{else}}New requirement{{end}}{{end}}
+{{define "content"}}
+<section class="wrap page" lang="en">
+  <nav class="breadcrumb" aria-label="breadcrumb">
+    <a href="/projects">Projects</a> / <a href="/projects/{{.Data.Project.ID}}">{{.Data.Project.Name}}</a> /
+    <a href="/epics/{{.Data.Epic.ID}}">{{.Data.Epic.Title}}</a> /
+    {{with .Data.Requirement}}<a href="/requirements/{{.ID}}">{{.Title}}</a> / <span>Edit</span>{{else}}<span>New requirement</span>{{end}}
+  </nav>
+  <h1>{{if .Data.Requirement}}Edit requirement{{else}}New requirement{{end}}</h1>
+  {{if .Data.Error}}<div class="notice notice-err" role="alert">{{.Data.Error}}</div>{{end}}
+  <form class="form" method="post" action="{{if .Data.Requirement}}/requirements/{{.Data.Requirement.ID}}/edit{{else}}/epics/{{.Data.Epic.ID}}/requirements{{end}}">
+    <fieldset>
+      <label>Title<input name="title" maxlength="200" required value="{{.Data.Input.Title}}"></label>
+      <label>Description<textarea name="description" rows="5" maxlength="5000">{{.Data.Input.Description}}</textarea></label>
+      {{if .Data.Requirement}}
+      <label>Epic
+        <select name="epic_id">
+          {{range .Data.Epics}}<option value="{{.ID}}" {{if eq .ID $.Data.EpicID}}selected{{end}}>{{.Title}}</option>{{end}}
+        </select>
+      </label>
+      {{end}}
+      <label>Priority
+        <select name="priority">
+          <option value="high" {{if eq .Data.Input.Priority "high"}}selected{{end}}>high</option>
+          <option value="medium" {{if eq .Data.Input.Priority "medium"}}selected{{end}}>medium</option>
+          <option value="low" {{if eq .Data.Input.Priority "low"}}selected{{end}}>low</option>
+        </select>
+      </label>
+      <label>State
+        <select name="state">
+          <option value="draft" {{if eq .Data.Input.State "draft"}}selected{{end}}>draft</option>
+          <option value="approved" {{if eq .Data.Input.State "approved"}}selected{{end}}>approved</option>
+          <option value="deprecated" {{if eq .Data.Input.State "deprecated"}}selected{{end}}>deprecated</option>
+        </select>
+      </label>
+      <label>Acceptance criteria (one per line)<textarea name="criteria" rows="6">{{.Data.CriteriaText}}</textarea></label>
+      <div class="actions">
+        <button class="btn" type="submit">{{if .Data.Requirement}}Save{{else}}Create requirement{{end}}</button>
+        <a href="{{if .Data.Requirement}}/requirements/{{.Data.Requirement.ID}}{{else}}/epics/{{.Data.Epic.ID}}{{end}}">Cancel</a>
+      </div>
+    </fieldset>
+  </form>
+</section>
+{{end}}

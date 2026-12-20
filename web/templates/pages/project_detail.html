@@ -7,12 +7,33 @@
   {{if .Data.Description}}<p class="long-text">{{.Data.Description}}</p>{{else}}<p class="muted">No description.</p>{{end}}
   <p class="muted">Created {{.Data.CreatedAt.Format "2006-01-02"}} · Updated {{.Data.UpdatedAt.Format "2006-01-02"}}</p>
   <div class="actions">
+    <a href="/projects/{{.Data.ID}}/requirements">Requirements</a>
+    <a href="/projects/{{.Data.ID}}/sprints">Sprints</a>
     {{if .Data.Archived}}
     <form method="post" action="/projects/{{.Data.ID}}/unarchive"><button class="btn" type="submit">Unarchive</button></form>
     {{else}}
-    <a class="btn" href="/projects/{{.Data.ID}}/edit">Edit</a>
+    <a href="/projects/{{.Data.ID}}/edit">Edit</a>
     <form method="post" action="/projects/{{.Data.ID}}/archive"><button class="btn btn-light" type="submit">Archive</button></form>
     {{end}}
   </div>
+
+  <h2>Epics</h2>
+  {{if not .Data.Archived}}<div class="actions"><a class="btn" href="/projects/{{.Data.ID}}/epics/new">New epic</a></div>{{end}}
+  {{if .Data.Epics}}
+  <div class="table-scroll"><table class="table">
+    <thead><tr><th>Title</th><th>Priority</th><th>Requirements</th></tr></thead>
+    <tbody>
+    {{range .Data.Epics}}
+      <tr>
+        <td><a href="/epics/{{.ID}}">{{.Title}}</a></td>
+        <td><span class="pill priority-{{.Priority}}">{{.Priority}}</span></td>
+        <td>{{.RequirementCount}}</td>
+      </tr>
+    {{end}}
+    </tbody>
+  </table></div>
+  {{else}}
+  <p class="muted">No epics yet.</p>
+  {{end}}
 </section>
 {{end}}

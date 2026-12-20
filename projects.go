@@ -27,6 +27,9 @@ func (a *App) registerProjectRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("PUT /api/projects/{id}", a.apiProjectUpdate)
 	mux.HandleFunc("POST /api/projects/{id}/archive", a.apiProjectArchive)
 	mux.HandleFunc("POST /api/projects/{id}/unarchive", a.apiProjectUnarchive)
+
+	a.registerEpicRoutes(mux)        // epics.go
+	a.registerRequirementRoutes(mux) // requirements.go
 }
 
 // --- shared by the screens and the API ---
@@ -39,6 +42,8 @@ func projectErrorStatus(err error) (status int, message string, ok bool) {
 		return http.StatusNotFound, "not found", true
 	case errors.Is(err, ErrProjectArchived), errors.Is(err, ErrProjectNameTaken):
 		return http.StatusConflict, err.Error(), true
+	case errors.Is(err, ErrEpicNotInProject):
+		return http.StatusBadRequest, err.Error(), true
 	}
 	return http.StatusInternalServerError, "", false
 }
@@ -63,9 +68,9 @@ func (a *App) projectMessage(w http.ResponseWriter, r *http.Request, status int,
 	a.renderPageStatus(w, r, "project_error", projectErrorPage{status, message}, status)
 }
 
-// projectID checks the database and reads {id} from the path. When it returns
+// itemID checks the database and reads {id} from the path. When it returns
 // false the answer was already sent and the handler must stop.
-func (a *App) projectID(w http.ResponseWriter, r *http.Request) (int64, bool) {
+func (a *App) itemID(w http.ResponseWriter, r *http.Request) (int64, bool) {
 	if !a.needStore(w, r) {
 		return 0, false
 	}
@@ -121,16 +126,23 @@ func (a *App) projectNew(w http.ResponseWriter, r *http.Request) {
 	a.renderPage(w, r, "project_form", projectFormPage{})
 }
 
-// readProjectForm reads the form fields. The body is limited to 1 MB.
-func readProjectForm(w http.ResponseWriter, r *http.Request) (ProjectInput, error) {
+// parseItemForm reads an HTML form of at most 1 MB into r.PostForm. When it
+// returns false the answer (400) was already sent.
+func (a *App) parseItemForm(w http.ResponseWriter, r *http.Request) bool {
 	r.Body = http.MaxBytesReader(w, r.Body, maxJSONBody)
 	if err := r.ParseForm(); err != nil {
-		return ProjectInput{}, errors.New("the form could not be read")
+		a.projectMessage(w, r, http.StatusBadRequest, "the form could not be read")
+		return false
 	}
+	return true
+}
+
+// projectInputFromForm copies the form fields of a project.
+func projectInputFromForm(r *http.Request) ProjectInput {
 	return ProjectInput{
 		Name:        r.PostForm.Get("name"),
 		Description: r.PostForm.Get("description"),
-	}, nil
+	}
 }
 
 // projectCreate saves the form and redirects to the new project.
@@ -138,11 +150,10 @@ func (a *App) projectCreate(w http.ResponseWriter, r *http.Request) {
 	if !a.needStore(w, r) {
 		return
 	}
-	in, err := readProjectForm(w, r)
-	if err != nil {
-		a.projectMessage(w, r, http.StatusBadRequest, err.Error())
+	if !a.parseItemForm(w, r) {
 		return
 	}
+	in := projectInputFromForm(r)
 	if err := validateProjectInput(&in); err != nil {
 		a.projectFormError(w, r, nil, in, http.StatusBadRequest, err)
 		return
@@ -170,30 +181,44 @@ func redirectToProject(w http.ResponseWriter, r *http.Request, id int64) {
 	http.Redirect(w, r, fmt.Sprintf("/projects/%d", id), http.StatusSeeOther)
 }
 
-// projectDetail shows one project.
+// projectDetailPage is the data of project_detail.html and the API answer of
+// GET /api/projects/{id}: the project fields plus "epics".
+type projectDetailPage struct {
+	Project
+	Epics []EpicSummary `json:"epics"`
+}
+
+// loadProjectDetail reads a project with its epics, most important first.
+func (a *App) loadProjectDetail(r *http.Request, id int64) (projectDetailPage, error) {
+	p, err := a.store.GetProject(r.Context(), id)
+	if err != nil {
+		return projectDetailPage{}, err
+	}
+	epics, err := a.store.ListEpics(r.Context(), id)
+	return projectDetailPage{p, epics}, err
+}
+
+// projectDetail shows one project and its epics.
 func (a *App) projectDetail(w http.ResponseWriter, r *http.Request) {
-	id, ok := a.projectID(w, r)
+	id, ok := a.itemID(w, r)
 	if !ok {
 		return
 	}
-	p, err := a.store.GetProject(r.Context(), id)
+	page, err := a.loadProjectDetail(r, id)
 	if err != nil {
 		a.projectFail(w, r, err)
 		return
 	}
-	a.renderPage(w, r, "project_detail", p)
+	a.renderPage(w, r, "project_detail", page)
 }
 
 // projectEdit shows the form filled with the current values.
 func (a *App) projectEdit(w http.ResponseWriter, r *http.Request) {
-	id, ok := a.projectID(w, r)
+	id, ok := a.itemID(w, r)
 	if !ok {
 		return
 	}
-	p, err := a.store.GetProject(r.Context(), id)
-	if err == nil && p.Archived {
-		err = ErrProjectArchived
-	}
+	p, err := a.store.ActiveProject(r.Context(), id)
 	if err != nil {
 		a.projectFail(w, r, err)
 		return
@@ -206,23 +231,18 @@ func (a *App) projectEdit(w http.ResponseWriter, r *http.Request) {
 
 // projectUpdate saves the edit form and redirects to the project.
 func (a *App) projectUpdate(w http.ResponseWriter, r *http.Request) {
-	id, ok := a.projectID(w, r)
+	id, ok := a.itemID(w, r)
 	if !ok {
 		return
 	}
-	in, err := readProjectForm(w, r)
-	if err != nil {
-		a.projectMessage(w, r, http.StatusBadRequest, err.Error())
+	if !a.parseItemForm(w, r) {
 		return
 	}
+	in := projectInputFromForm(r)
 	// The current project is needed for the breadcrumb if the form is shown again.
-	current, err := a.store.GetProject(r.Context(), id)
+	current, err := a.store.ActiveProject(r.Context(), id)
 	if err != nil {
 		a.projectFail(w, r, err)
-		return
-	}
-	if current.Archived {
-		a.projectFail(w, r, ErrProjectArchived)
 		return
 	}
 	if err := validateProjectInput(&in); err != nil {
@@ -243,7 +263,7 @@ func (a *App) projectUpdate(w http.ResponseWriter, r *http.Request) {
 
 // projectArchive makes the project read-only.
 func (a *App) projectArchive(w http.ResponseWriter, r *http.Request) {
-	id, ok := a.projectID(w, r)
+	id, ok := a.itemID(w, r)
 	if !ok {
 		return
 	}
@@ -256,7 +276,7 @@ func (a *App) projectArchive(w http.ResponseWriter, r *http.Request) {
 
 // projectUnarchive makes the project editable again.
 func (a *App) projectUnarchive(w http.ResponseWriter, r *http.Request) {
-	id, ok := a.projectID(w, r)
+	id, ok := a.itemID(w, r)
 	if !ok {
 		return
 	}
@@ -316,17 +336,17 @@ func (a *App) apiProjectCreate(w http.ResponseWriter, r *http.Request) {
 
 // apiProjectGet answers GET /api/projects/{id}.
 func (a *App) apiProjectGet(w http.ResponseWriter, r *http.Request) {
-	id, ok := a.projectID(w, r)
+	id, ok := a.itemID(w, r)
 	if !ok {
 		return
 	}
-	p, err := a.store.GetProject(r.Context(), id)
-	a.sendProject(w, r, p, err)
+	detail, err := a.loadProjectDetail(r, id)
+	a.sendItem(w, r, detail, err)
 }
 
 // apiProjectUpdate answers PUT /api/projects/{id}.
 func (a *App) apiProjectUpdate(w http.ResponseWriter, r *http.Request) {
-	id, ok := a.projectID(w, r)
+	id, ok := a.itemID(w, r)
 	if !ok {
 		return
 	}
@@ -335,34 +355,34 @@ func (a *App) apiProjectUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	p, err := a.store.UpdateProject(r.Context(), id, in)
-	a.sendProject(w, r, p, err)
+	a.sendItem(w, r, p, err)
 }
 
 // apiProjectArchive answers POST /api/projects/{id}/archive.
 func (a *App) apiProjectArchive(w http.ResponseWriter, r *http.Request) {
-	id, ok := a.projectID(w, r)
+	id, ok := a.itemID(w, r)
 	if !ok {
 		return
 	}
 	p, err := a.store.ArchiveProject(r.Context(), id)
-	a.sendProject(w, r, p, err)
+	a.sendItem(w, r, p, err)
 }
 
 // apiProjectUnarchive answers POST /api/projects/{id}/unarchive.
 func (a *App) apiProjectUnarchive(w http.ResponseWriter, r *http.Request) {
-	id, ok := a.projectID(w, r)
+	id, ok := a.itemID(w, r)
 	if !ok {
 		return
 	}
 	p, err := a.store.UnarchiveProject(r.Context(), id)
-	a.sendProject(w, r, p, err)
+	a.sendItem(w, r, p, err)
 }
 
-// sendProject answers 200 with the project, or the error.
-func (a *App) sendProject(w http.ResponseWriter, r *http.Request, p Project, err error) {
+// sendItem answers 200 with the item as JSON, or the error.
+func (a *App) sendItem(w http.ResponseWriter, r *http.Request, item any, err error) {
 	if err != nil {
 		a.projectFail(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, p)
+	writeJSON(w, http.StatusOK, item)
 }

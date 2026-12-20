@@ -1,0 +1,39 @@
+{{define "title"}}{{.Data.Epic.Title}}{{end}}
+{{define "content"}}
+<section class="wrap page" lang="en">
+  <nav class="breadcrumb" aria-label="breadcrumb">
+    <a href="/projects">Projects</a> / <a href="/projects/{{.Data.Project.ID}}">{{.Data.Project.Name}}</a> / <span>{{.Data.Epic.Title}}</span>
+  </nav>
+  <h1>{{.Data.Epic.Title}}</h1>
+  {{if .Data.Project.Archived}}<div class="notice notice-off" role="status">This project is archived and read-only.</div>{{end}}
+  <p>Priority: <span class="pill priority-{{.Data.Epic.Priority}}">{{.Data.Epic.Priority}}</span></p>
+  {{if .Data.Epic.Description}}<p class="long-text">{{.Data.Epic.Description}}</p>{{else}}<p class="muted">No description.</p>{{end}}
+  {{if not .Data.Project.Archived}}
+  <div class="actions">
+    <a class="btn" href="/epics/{{.Data.Epic.ID}}/requirements/new">New requirement</a>
+    <a href="/epics/{{.Data.Epic.ID}}/edit">Edit</a>
+  </div>
+  {{end}}
+
+  <h2>Requirements</h2>
+  {{if .Data.Requirements}}
+  <div class="table-scroll"><table class="table">
+    <thead><tr><th>ID</th><th>Title</th><th>Priority</th><th>State</th><th>Test status</th><th>Test cases</th></tr></thead>
+    <tbody>
+    {{range .Data.Requirements}}
+      <tr>
+        <td>{{.ID}}</td>
+        <td><a href="/requirements/{{.ID}}">{{.Title}}</a></td>
+        <td><span class="pill priority-{{.Priority}}">{{.Priority}}</span></td>
+        <td>{{.State}}</td>
+        <td>{{statusPill .TestStatus}}</td>
+        <td>{{.TestCaseCount}}</td>
+      </tr>
+    {{end}}
+    </tbody>
+  </table></div>
+  {{else}}
+  <p class="muted">No requirements yet.</p>
+  {{end}}
+</section>
+{{end}}

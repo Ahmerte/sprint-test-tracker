@@ -1,0 +1,28 @@
+{{define "title"}}{{if .Data.Epic}}Edit epic{{else}}New epic{{end}}{{end}}
+{{define "content"}}
+<section class="wrap page" lang="en">
+  <nav class="breadcrumb" aria-label="breadcrumb">
+    <a href="/projects">Projects</a> / <a href="/projects/{{.Data.Project.ID}}">{{.Data.Project.Name}}</a> /
+    {{with .Data.Epic}}<a href="/epics/{{.ID}}">{{.Title}}</a> / <span>Edit</span>{{else}}<span>New epic</span>{{end}}
+  </nav>
+  <h1>{{if .Data.Epic}}Edit epic{{else}}New epic{{end}}</h1>
+  {{if .Data.Error}}<div class="notice notice-err" role="alert">{{.Data.Error}}</div>{{end}}
+  <form class="form" method="post" action="{{if .Data.Epic}}/epics/{{.Data.Epic.ID}}/edit{{else}}/projects/{{.Data.Project.ID}}/epics{{end}}">
+    <fieldset>
+      <label>Title<input name="title" maxlength="200" required value="{{.Data.Input.Title}}"></label>
+      <label>Description<textarea name="description" rows="5" maxlength="5000">{{.Data.Input.Description}}</textarea></label>
+      <label>Priority
+        <select name="priority">
+          <option value="high" {{if eq .Data.Input.Priority "high"}}selected{{end}}>high</option>
+          <option value="medium" {{if eq .Data.Input.Priority "medium"}}selected{{end}}>medium</option>
+          <option value="low" {{if eq .Data.Input.Priority "low"}}selected{{end}}>low</option>
+        </select>
+      </label>
+      <div class="actions">
+        <button class="btn" type="submit">{{if .Data.Epic}}Save{{else}}Create epic{{end}}</button>
+        <a href="{{if .Data.Epic}}/epics/{{.Data.Epic.ID}}{{else}}/projects/{{.Data.Project.ID}}{{end}}">Cancel</a>
+      </div>
+    </fieldset>
+  </form>
+</section>
+{{end}}

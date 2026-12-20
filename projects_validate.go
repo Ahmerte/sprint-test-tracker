@@ -88,7 +88,9 @@ func validateEpicInput(in *EpicInput) error {
 func validateRequirementInput(in *RequirementInput) error {
 	in.Title = strings.TrimSpace(in.Title)
 	in.Description = strings.TrimSpace(in.Description)
-	in.AcceptanceCriteria = cleanCriteria(in.AcceptanceCriteria)
+	if in.AcceptanceCriteria != nil { // nil means "not sent", see UpdateRequirement
+		in.AcceptanceCriteria = cleanCriteria(in.AcceptanceCriteria)
+	}
 	if err := validateTitle("title", in.Title); err != nil {
 		return err
 	}

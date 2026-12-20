@@ -59,6 +59,19 @@ func (s *Store) GetProject(ctx context.Context, id int64) (Project, error) {
 		`SELECT `+projectColumns+` FROM projects WHERE id = $1`, id))
 }
 
+// ActiveProject returns a project that may be changed. It is the check before
+// every write below a project: ErrProjectArchived when it is read-only.
+func (s *Store) ActiveProject(ctx context.Context, id int64) (Project, error) {
+	p, err := s.GetProject(ctx, id)
+	if err != nil {
+		return Project{}, err
+	}
+	if p.Archived {
+		return Project{}, ErrProjectArchived
+	}
+	return p, nil
+}
+
 // CreateProject saves a new project. The input must already be validated.
 func (s *Store) CreateProject(ctx context.Context, in ProjectInput) (Project, error) {
 	if err := s.checkProjectName(ctx, in.Name, 0); err != nil {
@@ -75,12 +88,8 @@ func (s *Store) CreateProject(ctx context.Context, in ProjectInput) (Project, er
 
 // UpdateProject changes the name and description of an active project.
 func (s *Store) UpdateProject(ctx context.Context, id int64, in ProjectInput) (Project, error) {
-	archived, err := s.ProjectArchived(ctx, id)
-	if err != nil {
+	if _, err := s.ActiveProject(ctx, id); err != nil {
 		return Project{}, err
-	}
-	if archived {
-		return Project{}, ErrProjectArchived
 	}
 	if err := s.checkProjectName(ctx, in.Name, id); err != nil {
 		return Project{}, err
