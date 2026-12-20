@@ -1,0 +1,64 @@
+{{define "title"}}Requirements{{end}}
+{{define "content"}}
+<section class="wrap page" lang="en">
+  <nav class="breadcrumb" aria-label="breadcrumb">
+    <a href="/projects">Projects</a> / <a href="/projects/{{.Data.Project.ID}}">{{.Data.Project.Name}}</a> / <span>Requirements</span>
+  </nav>
+  <h1>Requirements</h1>
+  {{if .Data.Warning}}<div class="notice notice-off" role="status">{{.Data.Warning}}</div>{{end}}
+  <form class="filters" method="get" action="/projects/{{.Data.Project.ID}}/requirements">
+    <label>Epic
+      <select name="epic">
+        <option value="">All</option>
+        {{range .Data.Epics}}<option value="{{.ID}}" {{if eq .ID $.Data.Filter.EpicID}}selected{{end}}>{{.Title}}</option>{{end}}
+      </select>
+    </label>
+    <label>State
+      <select name="state">
+        <option value="">All</option>
+        <option value="draft" {{if eq .Data.Filter.State "draft"}}selected{{end}}>draft</option>
+        <option value="approved" {{if eq .Data.Filter.State "approved"}}selected{{end}}>approved</option>
+        <option value="deprecated" {{if eq .Data.Filter.State "deprecated"}}selected{{end}}>deprecated</option>
+      </select>
+    </label>
+    <label>Priority
+      <select name="priority">
+        <option value="">All</option>
+        <option value="high" {{if eq .Data.Filter.Priority "high"}}selected{{end}}>high</option>
+        <option value="medium" {{if eq .Data.Filter.Priority "medium"}}selected{{end}}>medium</option>
+        <option value="low" {{if eq .Data.Filter.Priority "low"}}selected{{end}}>low</option>
+      </select>
+    </label>
+    <label>Test status
+      <select name="test_status">
+        <option value="">All</option>
+        <option value="verified" {{if eq .Data.Filter.TestStatus "verified"}}selected{{end}}>Verified</option>
+        <option value="failed" {{if eq .Data.Filter.TestStatus "failed"}}selected{{end}}>Failed</option>
+        <option value="waiting_for_tests" {{if eq .Data.Filter.TestStatus "waiting_for_tests"}}selected{{end}}>Waiting for tests</option>
+      </select>
+    </label>
+    <button class="btn" type="submit">Filter</button>
+    <a href="/projects/{{.Data.Project.ID}}/requirements">Clear</a>
+  </form>
+  {{if .Data.Requirements}}
+  <div class="table-scroll"><table class="table">
+    <thead><tr><th>ID</th><th>Title</th><th>Epic</th><th>Priority</th><th>State</th><th>Test status</th><th>Test cases</th></tr></thead>
+    <tbody>
+    {{range .Data.Requirements}}
+      <tr>
+        <td>{{.ID}}</td>
+        <td><a href="/requirements/{{.ID}}">{{.Title}}</a></td>
+        <td><a href="/epics/{{.EpicID}}">{{.EpicTitle}}</a></td>
+        <td><span class="pill priority-{{.Priority}}">{{.Priority}}</span></td>
+        <td>{{.State}}</td>
+        <td>{{statusPill .TestStatus}}</td>
+        <td>{{.TestCaseCount}}</td>
+      </tr>
+    {{end}}
+    </tbody>
+  </table></div>
+  {{else}}
+  <p class="muted">No requirements match.</p>
+  {{end}}
+</section>
+{{end}}

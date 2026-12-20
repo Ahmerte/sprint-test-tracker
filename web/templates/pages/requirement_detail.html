@@ -1,0 +1,54 @@
+{{define "title"}}{{.Data.Requirement.Title}}{{end}}
+{{define "content"}}
+<section class="wrap page" lang="en">
+  <nav class="breadcrumb" aria-label="breadcrumb">
+    <a href="/projects">Projects</a> / <a href="/projects/{{.Data.Project.ID}}">{{.Data.Project.Name}}</a> /
+    <a href="/epics/{{.Data.Epic.ID}}">{{.Data.Epic.Title}}</a> / <span>{{.Data.Requirement.Title}}</span>
+  </nav>
+  <h1>{{.Data.Requirement.Title}}</h1>
+  <p class="status-big">{{statusPill .Data.TestStatus}}</p>
+  {{if .Data.Project.Archived}}<div class="notice notice-off" role="status">This project is archived and read-only.</div>{{end}}
+  <p>Priority: <span class="pill priority-{{.Data.Requirement.Priority}}">{{.Data.Requirement.Priority}}</span> · State: <strong>{{.Data.Requirement.State}}</strong></p>
+  {{if .Data.Requirement.Description}}<p class="long-text">{{.Data.Requirement.Description}}</p>{{else}}<p class="muted">No description.</p>{{end}}
+  {{if not .Data.Project.Archived}}<div class="actions"><a class="btn" href="/requirements/{{.Data.Requirement.ID}}/edit">Edit</a></div>{{end}}
+
+  <h2>Acceptance criteria</h2>
+  {{if .Data.Criteria}}
+  <ol class="criteria">
+    {{range .Data.Criteria}}
+    <li><span>{{.Text}}</span>
+      {{if not $.Data.Project.Archived}}<form method="post" action="/criteria/{{.ID}}/delete"><button class="link-button" type="submit" aria-label="Delete criterion: {{.Text}}">Delete</button></form>{{end}}
+    </li>
+    {{end}}
+  </ol>
+  {{else}}
+  <p class="muted">No acceptance criteria yet.</p>
+  {{end}}
+  {{if not .Data.Project.Archived}}
+  <form class="filters" method="post" action="/requirements/{{.Data.Requirement.ID}}/criteria">
+    <label class="grow">New criterion<input name="text" required></label>
+    <button class="btn btn-light" type="submit">Add</button>
+  </form>
+  {{end}}
+
+  <h2>Test cases</h2>
+  {{if not .Data.Project.Archived}}<div class="actions"><a class="btn" href="/requirements/{{.Data.Requirement.ID}}/testcases/new">New test case</a></div>{{end}}
+  {{if .Data.TestCases}}
+  <div class="table-scroll"><table class="table">
+    <thead><tr><th>ID</th><th>Title</th><th>Steps</th><th>Status</th></tr></thead>
+    <tbody>
+    {{range .Data.TestCases}}
+      <tr>
+        <td>{{.ID}}</td>
+        <td><a href="/testcases/{{.ID}}">{{.Title}}</a></td>
+        <td>{{.StepCount}}</td>
+        <td>{{statusPill .Status}}</td>
+      </tr>
+    {{end}}
+    </tbody>
+  </table></div>
+  {{else}}
+  <p class="muted">No test cases yet.</p>
+  {{end}}
+</section>
+{{end}}

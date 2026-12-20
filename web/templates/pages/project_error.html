@@ -1,0 +1,9 @@
+{{define "title"}}Error{{end}}
+{{define "content"}}
+<section class="wrap page" lang="en">
+  <nav class="breadcrumb" aria-label="breadcrumb"><a href="/projects">Projects</a> / <span>Error</span></nav>
+  <h1>{{if eq .Data.Status 404}}Not found{{else}}This action is not possible{{end}}</h1>
+  <div class="notice notice-err" role="alert">{{.Data.Message}}</div>
+  <p><a href="/projects">Back to projects</a></p>
+</section>
+{{end}}

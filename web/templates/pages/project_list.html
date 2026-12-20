@@ -1,0 +1,27 @@
+{{define "title"}}Projects{{end}}
+{{define "content"}}
+<section class="wrap page" lang="en">
+  <nav class="breadcrumb" aria-label="breadcrumb"><span>Projects</span></nav>
+  <h1>Projects</h1>
+  <div class="actions">
+    <a class="btn" href="/projects/new">New project</a>
+    {{if .Data.ShowArchived}}<a href="/projects">Hide archived</a>{{else}}<a href="/projects?archived=1">Show archived</a>{{end}}
+  </div>
+  {{if .Data.Projects}}
+  <div class="table-scroll"><table class="table">
+    <thead><tr><th>Name</th><th>Description</th><th>Created</th></tr></thead>
+    <tbody>
+    {{range .Data.Projects}}
+      <tr>
+        <td><a href="/projects/{{.ID}}">{{.Name}}</a>{{if .Archived}} <span class="pill pill-off">Archived</span>{{end}}</td>
+        <td class="clip">{{.Description}}</td>
+        <td>{{.CreatedAt.Format "2006-01-02"}}</td>
+      </tr>
+    {{end}}
+    </tbody>
+  </table></div>
+  {{else}}
+  <p class="muted">No projects yet. Create the first one.</p>
+  {{end}}
+</section>
+{{end}}
