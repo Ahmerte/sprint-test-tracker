@@ -1,0 +1,27 @@
+{{define "title"}}Copy test case{{end}}
+{{define "content"}}
+<section class="wrap page" lang="en">
+  <nav class="breadcrumb" aria-label="breadcrumb">
+    <a href="/projects">Projects</a> / <a href="/projects/{{.Data.Project.ID}}">{{.Data.Project.Name}}</a> /
+    <a href="/epics/{{.Data.Epic.ID}}">{{.Data.Epic.Title}}</a> /
+    <a href="/requirements/{{.Data.Requirement.ID}}">{{.Data.Requirement.Title}}</a> /
+    <a href="/testcases/{{.Data.TestCase.ID}}">{{.Data.TestCase.Title}}</a> / <span>Copy</span>
+  </nav>
+  <h1>Copy test case</h1>
+  <p>The copy gets all steps in the same order. Runs and results are not copied, so it starts as "Not run".</p>
+  {{if .Data.Error}}<div class="notice notice-err" role="alert">{{.Data.Error}}</div>{{end}}
+  <form class="form" method="post" action="/testcases/{{.Data.TestCase.ID}}/copy">
+    <fieldset>
+      <label>Copy into requirement
+        <select name="requirement_id">
+          {{range .Data.Requirements}}<option value="{{.ID}}" {{if eq .ID $.Data.TestCase.RequirementID}}selected{{end}}>{{.EpicTitle}}: {{.Title}}</option>{{end}}
+        </select>
+      </label>
+      <div class="actions">
+        <button class="btn" type="submit">Copy</button>
+        <a href="/testcases/{{.Data.TestCase.ID}}">Cancel</a>
+      </div>
+    </fieldset>
+  </form>
+</section>
+{{end}}

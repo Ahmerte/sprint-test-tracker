@@ -1,0 +1,72 @@
+{{define "title"}}{{.Data.TestCase.Title}}{{end}}
+{{define "content"}}
+<section class="wrap page" lang="en">
+  <nav class="breadcrumb" aria-label="breadcrumb">
+    <a href="/projects">Projects</a> / <a href="/projects/{{.Data.Project.ID}}">{{.Data.Project.Name}}</a> /
+    <a href="/epics/{{.Data.Epic.ID}}">{{.Data.Epic.Title}}</a> /
+    <a href="/requirements/{{.Data.Requirement.ID}}">{{.Data.Requirement.Title}}</a> / <span>{{.Data.TestCase.Title}}</span>
+  </nav>
+  <h1>{{.Data.TestCase.Title}}</h1>
+  <p class="status-big">{{statusPill .Data.Status}}</p>
+  {{if .Data.Project.Archived}}<div class="notice notice-off" role="status">This project is archived and read-only.</div>{{end}}
+  {{if eq .Data.Requirement.State "deprecated"}}<div class="notice notice-off" role="status">The requirement of this test case is deprecated.</div>{{end}}
+  <p>Requirement: <a href="/requirements/{{.Data.Requirement.ID}}">{{.Data.Requirement.Title}}</a></p>
+  {{if .Data.CopiedFromID}}<p>Copied from <a href="/testcases/{{.Data.CopiedFromID}}">#{{.Data.CopiedFromID}}</a></p>{{end}}
+  {{if .Data.TestCase.Description}}<p class="long-text">{{.Data.TestCase.Description}}</p>{{else}}<p class="muted">No description.</p>{{end}}
+  <h2>Preconditions</h2>
+  {{if .Data.TestCase.Preconditions}}<p class="long-text">{{.Data.TestCase.Preconditions}}</p>{{else}}<p class="muted">No preconditions.</p>{{end}}
+
+  <div class="actions">
+    {{if not .Data.Project.Archived}}
+      <a class="btn btn-light" href="/testcases/{{.Data.TestCase.ID}}/edit">Edit</a>
+      <a class="btn btn-light" href="/testcases/{{.Data.TestCase.ID}}/copy">Copy</a>
+      {{if .Data.NoStepsToRun}}
+        <button class="btn" type="button" disabled>Run this test</button>
+        <span class="muted">Add at least one step first</span>
+      {{else}}
+        <form method="post" action="/testcases/{{.Data.TestCase.ID}}/runs"><button class="btn" type="submit">Run this test</button></form>
+      {{end}}
+    {{end}}
+    <a href="/testcases/{{.Data.TestCase.ID}}/runs">Run history</a>
+  </div>
+
+  <h2>Steps</h2>
+  {{if .Data.Steps}}
+  <div class="table-scroll"><table class="table">
+    <thead><tr><th>#</th><th>Action</th><th>Expected result</th>{{if not .Data.Project.Archived}}<th>Actions</th>{{end}}</tr></thead>
+    <tbody>
+    {{range .Data.Steps}}
+      <tr>
+        <td>{{.Position}}</td>
+        <td class="long-text">{{.Action}}</td>
+        <td class="long-text">{{.ExpectedResult}}</td>
+        {{if not $.Data.Project.Archived}}
+        <td class="step-actions">
+          <a href="/steps/{{.ID}}/edit">Edit</a>
+          <form method="post" action="/steps/{{.ID}}/delete"><button class="link-button" type="submit" aria-label="Delete step {{.Position}}">Delete</button></form>
+          {{if not .First}}<form method="post" action="/steps/{{.ID}}/move?dir=up"><button class="link-button" type="submit" aria-label="Move step {{.Position}} up">Up</button></form>{{end}}
+          {{if not .Last}}<form method="post" action="/steps/{{.ID}}/move?dir=down"><button class="link-button" type="submit" aria-label="Move step {{.Position}} down">Down</button></form>{{end}}
+        </td>
+        {{end}}
+      </tr>
+    {{end}}
+    </tbody>
+  </table></div>
+  {{else}}
+  <p class="muted">No steps yet.</p>
+  {{end}}
+
+  {{if not .Data.Project.Archived}}
+  <h2>New step</h2>
+  {{if .Data.StepError}}<div class="notice notice-err" role="alert">{{.Data.StepError}}</div>{{end}}
+  <form class="form" method="post" action="/testcases/{{.Data.TestCase.ID}}/steps">
+    <fieldset>
+      <label>Action<textarea name="action" rows="3" maxlength="2000" required>{{.Data.StepInput.Action}}</textarea></label>
+      <label>Expected result<textarea name="expected_result" rows="3" maxlength="2000" required>{{.Data.StepInput.ExpectedResult}}</textarea></label>
+      <label>Insert at position (optional, empty adds to the end)<input name="position" inputmode="numeric" value="{{.Data.StepPosition}}"></label>
+      <div class="actions"><button class="btn" type="submit">Add step</button></div>
+    </fieldset>
+  </form>
+  {{end}}
+</section>
+{{end}}
