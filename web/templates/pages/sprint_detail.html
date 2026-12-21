@@ -1,0 +1,66 @@
+{{define "title"}}{{.Data.Sprint.Name}}{{end}}
+{{define "content"}}
+<section class="wrap page" lang="en">
+  <nav class="breadcrumb" aria-label="breadcrumb">
+    <a href="/projects">Projects</a> / <a href="/projects/{{.Data.Project.ID}}">{{.Data.Project.Name}}</a> /
+    <a href="/projects/{{.Data.Project.ID}}/sprints">Sprints</a> / <span>{{.Data.Sprint.Name}}</span>
+  </nav>
+  <h1>{{.Data.Sprint.Name}} {{statusPill .Data.Sprint.Status}}</h1>
+  {{if .Data.Project.Archived}}<div class="notice notice-off" role="status">This project is archived and read-only.</div>
+  {{else if eq .Data.Sprint.Status "completed"}}<div class="notice notice-off" role="status">This sprint is completed and read-only.</div>{{end}}
+  <p>{{.Data.Sprint.StartDate.Format "2006-01-02"}} to {{.Data.Sprint.EndDate.Format "2006-01-02"}}</p>
+  <div class="actions">
+    <a href="/sprints/{{.Data.Sprint.ID}}/board">Board</a>
+    {{if not .Data.ReadOnly}}
+    <a href="/sprints/{{.Data.Sprint.ID}}/edit">Edit</a>
+    {{if eq .Data.Sprint.Status "planned"}}
+    <form method="post" action="/sprints/{{.Data.Sprint.ID}}/start"><button class="btn" type="submit">Start sprint</button></form>
+    {{else if eq .Data.Sprint.Status "active"}}
+    <form method="post" action="/sprints/{{.Data.Sprint.ID}}/complete"><button class="btn" type="submit">Complete sprint</button></form>
+    {{end}}
+    {{end}}
+  </div>
+
+  <h2>Requirements in this sprint</h2>
+  {{if .Data.Requirements}}
+  <div class="table-scroll"><table class="table">
+    <thead><tr><th>Epic</th><th>Requirement</th><th>Priority</th><th>Test status</th>{{if not .Data.ReadOnly}}<th></th>{{end}}</tr></thead>
+    <tbody>
+    {{range .Data.Requirements}}
+      <tr>
+        <td>{{.EpicTitle}}</td>
+        <td><a href="/requirements/{{.ID}}">{{.Title}}</a></td>
+        <td><span class="pill priority-{{.Priority}}">{{.Priority}}</span></td>
+        <td>{{statusPill .TestStatus}}</td>
+        {{if not $.Data.ReadOnly}}
+        <td><form method="post" action="/sprints/{{$.Data.Sprint.ID}}/requirements/{{.ID}}/remove"><button class="link-button" type="submit">Remove</button></form></td>
+        {{end}}
+      </tr>
+    {{end}}
+    </tbody>
+  </table></div>
+  {{else}}
+  <p class="muted">No requirements yet.{{if eq .Data.Sprint.Status "planned"}} Add at least one before starting the sprint.{{end}}</p>
+  {{end}}
+
+  {{if not .Data.ReadOnly}}
+  <h2>Add requirements</h2>
+  {{if .Data.Addable}}
+  <form method="post" action="/sprints/{{.Data.Sprint.ID}}/requirements">
+    {{range .Data.Addable}}
+    <h3>{{.EpicTitle}}</h3>
+    <ul class="sprint-addable">
+      {{range .Requirements}}
+      <li><label><input type="checkbox" name="requirement_id" value="{{.ID}}"> {{.Title}}</label>
+        <span class="pill priority-{{.Priority}}">{{.Priority}}</span></li>
+      {{end}}
+    </ul>
+    {{end}}
+    <div class="actions"><button class="btn" type="submit">Add selected</button></div>
+  </form>
+  {{else}}
+  <p class="muted">Every requirement of this project is already in this sprint (deprecated ones are not listed).</p>
+  {{end}}
+  {{end}}
+</section>
+{{end}}

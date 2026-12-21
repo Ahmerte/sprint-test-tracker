@@ -1,0 +1,29 @@
+{{define "title"}}Sprints · {{.Data.Project.Name}}{{end}}
+{{define "content"}}
+<section class="wrap page" lang="en">
+  <nav class="breadcrumb" aria-label="breadcrumb">
+    <a href="/projects">Projects</a> / <a href="/projects/{{.Data.Project.ID}}">{{.Data.Project.Name}}</a> / <span>Sprints</span>
+  </nav>
+  <h1>Sprints</h1>
+  {{if .Data.Project.Archived}}<div class="notice notice-off" role="status">This project is archived and read-only.</div>
+  {{else}}<div class="actions"><a class="btn" href="/projects/{{.Data.Project.ID}}/sprints/new">New sprint</a></div>{{end}}
+  {{if .Data.Sprints}}
+  <div class="table-scroll"><table class="table">
+    <thead><tr><th>Name</th><th>Start</th><th>End</th><th>Status</th><th>Requirements</th></tr></thead>
+    <tbody>
+    {{range .Data.Sprints}}
+      <tr>
+        <td><a href="/sprints/{{.ID}}">{{.Name}}</a></td>
+        <td>{{.StartDate.Format "2006-01-02"}}</td>
+        <td>{{.EndDate.Format "2006-01-02"}}</td>
+        <td>{{statusPill .Status}}</td>
+        <td>{{.RequirementCount}}</td>
+      </tr>
+    {{end}}
+    </tbody>
+  </table></div>
+  {{else}}
+  <p class="muted">No sprints yet.</p>
+  {{end}}
+</section>
+{{end}}

@@ -1,0 +1,23 @@
+{{define "title"}}{{if .Data.Sprint}}Edit sprint{{else}}New sprint{{end}}{{end}}
+{{define "content"}}
+<section class="wrap page" lang="en">
+  <nav class="breadcrumb" aria-label="breadcrumb">
+    <a href="/projects">Projects</a> / <a href="/projects/{{.Data.Project.ID}}">{{.Data.Project.Name}}</a> /
+    <a href="/projects/{{.Data.Project.ID}}/sprints">Sprints</a> /
+    {{with .Data.Sprint}}<a href="/sprints/{{.ID}}">{{.Name}}</a> / <span>Edit</span>{{else}}<span>New sprint</span>{{end}}
+  </nav>
+  <h1>{{if .Data.Sprint}}Edit sprint{{else}}New sprint{{end}}</h1>
+  {{if .Data.Error}}<div class="notice notice-err" role="alert">{{.Data.Error}}</div>{{end}}
+  <form class="form" method="post" action="{{if .Data.Sprint}}/sprints/{{.Data.Sprint.ID}}/edit{{else}}/projects/{{.Data.Project.ID}}/sprints{{end}}">
+    <fieldset>
+      <label>Name<input name="name" maxlength="200" required value="{{.Data.Input.Name}}"></label>
+      <label>Start date<input type="date" name="start_date" required value="{{.Data.Input.StartDate}}"></label>
+      <label>End date<input type="date" name="end_date" required value="{{.Data.Input.EndDate}}"></label>
+      <div class="actions">
+        <button class="btn" type="submit">{{if .Data.Sprint}}Save{{else}}Create sprint{{end}}</button>
+        <a href="{{if .Data.Sprint}}/sprints/{{.Data.Sprint.ID}}{{else}}/projects/{{.Data.Project.ID}}/sprints{{end}}">Cancel</a>
+      </div>
+    </fieldset>
+  </form>
+</section>
+{{end}}
