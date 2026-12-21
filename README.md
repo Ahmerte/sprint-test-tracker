@@ -31,11 +31,9 @@ FR numaraları ekibin kendi dağılımıdır.
 | 05–08 | Gereksinimler, kabul kriterleri, filtreleme, bağlı testler | Adnan | Hazır |
 | 09–13 | Test case'ler, sıralı adımlar, kopyalama | Umut | Hazır |
 | 14–17 | Sprintler, gereksinim ekleme/çıkarma, planned → active → completed | Emirhan | Hazır |
-| 18–24 | Test çalıştırma, türetilen durum, sprint panosu, geçmiş | Murat | Geliştiriliyor |
+| 18–24 | Test çalıştırma, türetilen durum, sprint panosu, geçmiş | Murat | Hazır |
 
 Altyapı, veritabanı şeması, Docker ve VibeHub yayını: Mert.
-
-FR-18–24 birleşene kadar tüm testler "Not run", tüm gereksinimler "Waiting for tests" görünür; sprint panosu ile çalıştırma sayfaları 404 döner.
 
 ## Çalıştırma
 
