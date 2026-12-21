@@ -2,39 +2,42 @@
 <section class="hero">
   <div class="wrap hero-grid">
     <div class="hero-copy">
-      <p class="kicker">{{.T "hero.kicker"}}</p>
       <h1>{{.T "hero.title"}}</h1>
       <p class="lead">{{.T "hero.body"}}</p>
       <div class="cta-row">
-        <a class="btn" href="/chat">{{.T "hero.cta"}}</a>
-        <a class="btn-outline" href="/mail">{{.T "hero.cta2"}}</a>
+        <a class="btn" href="/projects">{{.T "hero.cta"}}</a>
+        <a class="btn-outline" href="/projects/new">{{.T "hero.cta2"}}</a>
       </div>
     </div>
-    <div class="hero-art">
-      <img src="/static/img/pcb.svg" alt="" width="560" height="420">
-    </div>
+    {{/* A fixed example, not live data. It shows the rule in status.go: one failed step fails the test and its requirement. */}}
+    <figure class="example">
+      <figcaption>{{.T "ex.title"}}</figcaption>
+      <ul class="trace">
+        <li><span class="trace-row"><span><small>Epic</small>{{.T "ex.epic"}}</span></span>
+          <ul>
+            <li><span class="trace-row"><span><small>Requirement</small>{{.T "ex.req"}}</span>{{statusPill "failed"}}</span>
+              <ul>
+                <li><span class="trace-row"><span><small>Test case</small>{{.T "ex.test1"}}</span>{{statusPill "passed"}}</span></li>
+                <li><span class="trace-row"><span><small>Test case</small>{{.T "ex.test2"}}</span>{{statusPill "failed"}}</span></li>
+              </ul>
+            </li>
+          </ul>
+        </li>
+      </ul>
+      <p>{{.T "ex.note"}}</p>
+    </figure>
   </div>
 </section>
 
-<section class="wrap console-section">
-  <div class="console" aria-live="off">
-    <div class="console-bar">
-      <span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span>
-      <span class="console-title">ceng@okan:~ · {{.T "console.title"}}</span>
-    </div>
-    <ol class="console-lines" id="console-lines" data-lang="{{.Lang}}"></ol>
-  </div>
-</section>
-
-<section class="wrap intro" id="areas">
-  <h2>{{.T "intro.title"}}</h2>
-  <p class="intro-body">{{.T "intro.body"}}</p>
-  <div class="cards">
-    <article class="card"><h3>{{.T "area.sw"}}</h3><p>{{.T "area.sw.body"}}</p></article>
-    <article class="card"><h3>{{.T "area.hw"}}</h3><p>{{.T "area.hw.body"}}</p></article>
-    <article class="card"><h3>{{.T "area.ai"}}</h3><p>{{.T "area.ai.body"}}</p></article>
-    <article class="card"><h3>{{.T "area.net"}}</h3><p>{{.T "area.net.body"}}</p></article>
-  </div>
+<section class="wrap flow">
+  <h2>{{.T "flow.title"}}</h2>
+  <ol>
+    <li><h3>{{.T "flow.1"}}</h3><p>{{.T "flow.1.body"}}</p><span class="flow-role">Manager</span></li>
+    <li><h3>{{.T "flow.2"}}</h3><p>{{.T "flow.2.body"}}</p><span class="flow-role">Business analyst</span></li>
+    <li><h3>{{.T "flow.3"}}</h3><p>{{.T "flow.3.body"}}</p><span class="flow-role">QA analyst</span></li>
+    <li><h3>{{.T "flow.4"}}</h3><p>{{.T "flow.4.body"}}</p><span class="flow-role">Manager</span></li>
+    {{/* Remove the flow-wip label when FR-18 to FR-24 (test runs and board) are merged. */}}
+    <li><h3>{{.T "flow.5"}} <span class="flow-wip">{{.T "flow.wip"}}</span></h3><p>{{.T "flow.5.body"}}</p><span class="flow-role">QA analyst</span></li>
+  </ol>
 </section>
 {{end}}
-{{define "scripts"}}<script src="/static/js/console.js" defer></script>{{end}}
