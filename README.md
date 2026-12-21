@@ -23,17 +23,18 @@ Kayıtlar bir zincir oluşturur: **proje → epic → gereksinim → test case �
 
 ## Özellikler ve durum
 
-FR numaraları ekibin kendi dağılımıdır.
+FR numaraları ekibin kendi dağılımıdır. FR numarası olmayan satırlar, bütün özelliklerin üzerine kurulduğu ortak kısımdır.
 
 | FR | Özellik | Sorumlu | Durum |
 |---|---|---|---|
+| – | Ortak iskelet: veritabanı şeması ve migration'lar, ortak tipler, API yardımcıları, sayfa düzeni | Mert | Hazır |
+| – | Altyapı: Docker imajı, build içinde testler, PostgreSQL ve VibeHub kurulumu | Mert | Hazır |
+| – | PR'ların birleştirilmesi, yayın, README ve ana sayfa | Mert | Hazır |
 | 01–04 | Proje oluşturma, düzenleme, arşivleme; öncelikli epic'ler | Adnan | Hazır |
 | 05–08 | Gereksinimler, kabul kriterleri, filtreleme, bağlı testler | Adnan | Hazır |
 | 09–13 | Test case'ler, sıralı adımlar, kopyalama | Umut | Hazır |
 | 14–17 | Sprintler, gereksinim ekleme/çıkarma, planned → active → completed | Emirhan | Hazır |
 | 18–24 | Test çalıştırma, türetilen durum, sprint panosu, geçmiş | Murat | Hazır |
-
-Altyapı, veritabanı şeması, Docker ve VibeHub yayını: Mert.
 
 ## Çalıştırma
 
