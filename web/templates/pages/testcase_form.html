@@ -1,0 +1,34 @@
+{{define "title"}}{{if .Data.TestCase}}Edit test case{{else}}New test case{{end}}{{end}}
+{{define "content"}}
+<section class="wrap page" lang="en">
+  <nav class="breadcrumb" aria-label="breadcrumb">
+    <a href="/projects">Projects</a> / <a href="/projects/{{.Data.Project.ID}}">{{.Data.Project.Name}}</a> /
+    <a href="/epics/{{.Data.Epic.ID}}">{{.Data.Epic.Title}}</a> /
+    <a href="/requirements/{{.Data.Requirement.ID}}">{{.Data.Requirement.Title}}</a> /
+    {{with .Data.TestCase}}<a href="/testcases/{{.ID}}">{{.Title}}</a> / <span>Edit</span>{{else}}<span>New test case</span>{{end}}
+  </nav>
+  <h1>{{if .Data.TestCase}}Edit test case{{else}}New test case{{end}}</h1>
+  {{if eq .Data.Requirement.State "deprecated"}}<div class="notice notice-off" role="status">This requirement is deprecated. You can still add a test case, but check that it is needed.</div>{{end}}
+  {{if .Data.Error}}<div class="notice notice-err" role="alert">{{.Data.Error}}</div>{{end}}
+  <form class="form" method="post" action="{{if .Data.TestCase}}/testcases/{{.Data.TestCase.ID}}/edit{{else}}/requirements/{{.Data.Requirement.ID}}/testcases{{end}}">
+    <fieldset>
+      <label>Title<input name="title" maxlength="200" required value="{{.Data.Input.Title}}"></label>
+      <label>Description<textarea name="description" rows="4" maxlength="5000">{{.Data.Input.Description}}</textarea></label>
+      <label>Preconditions<textarea name="preconditions" rows="4" maxlength="5000">{{.Data.Input.Preconditions}}</textarea></label>
+      {{if .Data.TestCase}}
+      <label>Requirement
+        <select name="requirement_id">
+          {{range .Data.Requirements}}<option value="{{.ID}}" {{if eq .ID $.Data.RequirementID}}selected{{end}}>{{.EpicTitle}}: {{.Title}}</option>{{end}}
+        </select>
+      </label>
+      {{else}}
+      <label>First steps (optional, one per line: action | expected result)<textarea name="steps" rows="6">{{.Data.StepsText}}</textarea></label>
+      {{end}}
+      <div class="actions">
+        <button class="btn" type="submit">{{if .Data.TestCase}}Save{{else}}Create test case{{end}}</button>
+        <a href="{{if .Data.TestCase}}/testcases/{{.Data.TestCase.ID}}{{else}}/requirements/{{.Data.Requirement.ID}}{{end}}">Cancel</a>
+      </div>
+    </fieldset>
+  </form>
+</section>
+{{end}}

@@ -1,0 +1,23 @@
+{{define "title"}}Edit step{{end}}
+{{define "content"}}
+<section class="wrap page" lang="en">
+  <nav class="breadcrumb" aria-label="breadcrumb">
+    <a href="/projects">Projects</a> / <a href="/projects/{{.Data.Project.ID}}">{{.Data.Project.Name}}</a> /
+    <a href="/epics/{{.Data.Epic.ID}}">{{.Data.Epic.Title}}</a> /
+    <a href="/requirements/{{.Data.Requirement.ID}}">{{.Data.Requirement.Title}}</a> /
+    <a href="/testcases/{{.Data.TestCase.ID}}">{{.Data.TestCase.Title}}</a> / <span>Edit step {{.Data.Step.Position}}</span>
+  </nav>
+  <h1>Edit step {{.Data.Step.Position}}</h1>
+  {{if .Data.Error}}<div class="notice notice-err" role="alert">{{.Data.Error}}</div>{{end}}
+  <form class="form" method="post" action="/steps/{{.Data.Step.ID}}/edit">
+    <fieldset>
+      <label>Action<textarea name="action" rows="3" maxlength="2000" required>{{.Data.Input.Action}}</textarea></label>
+      <label>Expected result<textarea name="expected_result" rows="3" maxlength="2000" required>{{.Data.Input.ExpectedResult}}</textarea></label>
+      <div class="actions">
+        <button class="btn" type="submit">Save</button>
+        <a href="/testcases/{{.Data.TestCase.ID}}">Cancel</a>
+      </div>
+    </fieldset>
+  </form>
+</section>
+{{end}}
