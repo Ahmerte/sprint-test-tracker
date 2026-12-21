@@ -1,0 +1,20 @@
+{{define "title"}}Complete sprint{{end}}
+{{define "content"}}
+<section class="wrap page" lang="en">
+  <nav class="breadcrumb" aria-label="breadcrumb">
+    <a href="/projects">Projects</a> / <a href="/projects/{{.Data.Project.ID}}">{{.Data.Project.Name}}</a> /
+    <a href="/projects/{{.Data.Project.ID}}/sprints">Sprints</a> /
+    <a href="/sprints/{{.Data.Sprint.ID}}">{{.Data.Sprint.Name}}</a> / <span>Complete</span>
+  </nav>
+  <h1>Complete sprint</h1>
+  <div class="notice notice-off" role="status">{{.Data.NotVerified}} {{if eq .Data.NotVerified 1}}requirement is{{else}}requirements are{{end}} not verified. Complete anyway?</div>
+  <p class="muted">A completed sprint is read-only. Its board and history stay visible.</p>
+  <div class="actions">
+    <form method="post" action="/sprints/{{.Data.Sprint.ID}}/complete">
+      <input type="hidden" name="confirm" value="yes">
+      <button class="btn" type="submit">Complete anyway</button>
+    </form>
+    <a href="/sprints/{{.Data.Sprint.ID}}">Cancel</a>
+  </div>
+</section>
+{{end}}

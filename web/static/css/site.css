@@ -142,3 +142,8 @@ a{color:var(--navy-2)}
 .step-actions form{display:inline;margin-left:10px}
 .actions form{margin:0}
 .actions button[disabled]{opacity:.5;cursor:not-allowed}
+
+/* ---- Sprints (Emirhan) ---- */
+.sprint-addable{list-style:none;padding:0;margin:8px 0 16px}
+.sprint-addable li{margin:6px 0;overflow-wrap:anywhere}
+.sprint-addable .pill{margin-left:8px}
