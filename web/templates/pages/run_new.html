@@ -1,0 +1,26 @@
+{{define "title"}}Start a run{{end}}
+{{define "content"}}
+<section class="wrap page" lang="en">
+  <nav class="breadcrumb" aria-label="breadcrumb">
+    <a href="/projects">Projects</a> / <a href="/projects/{{.Data.Project.ID}}">{{.Data.Project.Name}}</a> /
+    <a href="/epics/{{.Data.Epic.ID}}">{{.Data.Epic.Title}}</a> /
+    <a href="/requirements/{{.Data.Requirement.ID}}">{{.Data.Requirement.Title}}</a> /
+    <a href="/testcases/{{.Data.TestCase.ID}}">{{.Data.TestCase.Title}}</a> / <span>New run</span>
+  </nav>
+  <h1>Start a run</h1>
+  <form class="form" method="post" action="/testcases/{{.Data.TestCase.ID}}/runs">
+    <fieldset>
+      <label>Sprint
+        <select name="sprint_id">
+          <option value="">No sprint</option>
+          {{range .Data.Sprints}}<option value="{{.ID}}" {{if eq .ID $.Data.ActiveID}}selected{{end}}>{{.Name}} ({{.Status}})</option>{{end}}
+        </select>
+      </label>
+      <div class="actions">
+        <button class="btn" type="submit">Start run</button>
+        <a href="/testcases/{{.Data.TestCase.ID}}">Cancel</a>
+      </div>
+    </fieldset>
+  </form>
+</section>
+{{end}}

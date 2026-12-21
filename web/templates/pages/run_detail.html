@@ -1,0 +1,59 @@
+{{define "title"}}Run #{{.Data.Run.ID}}{{end}}
+{{define "content"}}
+<section class="wrap page" lang="en">
+  <nav class="breadcrumb" aria-label="breadcrumb">
+    <a href="/projects">Projects</a> / <a href="/projects/{{.Data.Project.ID}}">{{.Data.Project.Name}}</a> /
+    <a href="/epics/{{.Data.Epic.ID}}">{{.Data.Epic.Title}}</a> /
+    <a href="/requirements/{{.Data.Requirement.ID}}">{{.Data.Requirement.Title}}</a> /
+    <a href="/testcases/{{.Data.TestCase.ID}}">{{.Data.TestCase.Title}}</a> / <span>Run #{{.Data.Run.ID}}</span>
+  </nav>
+  <h1>{{.Data.TestCase.Title}}</h1>
+  <dl class="run-status">
+    <div><dt>This run</dt><dd class="status-big">{{statusPill .Data.Run.Status}}</dd></div>
+    <div><dt>Requirement: {{.Data.Requirement.Title}}</dt><dd class="status-big">{{statusPill .Data.RequirementStatus}}</dd></div>
+  </dl>
+  {{if ne .Data.Run.ID .Data.LatestRunID}}<div class="notice notice-off" role="status">This is an older run. <a href="/runs/{{.Data.LatestRunID}}">Run #{{.Data.LatestRunID}}</a> is the latest one and decides the status of the test case.</div>{{end}}
+  {{if .Data.Project.Archived}}<div class="notice notice-off" role="status">This project is archived and read-only.</div>
+  {{else if .Data.ReadOnly}}<div class="notice notice-off" role="status">The sprint of this run is completed, so its results cannot be changed.</div>{{end}}
+  <p>Started {{.Data.Run.StartedAt.UTC.Format "2006-01-02 15:04"}} UTC{{if .Data.Run.ExecutedBy}} by {{.Data.Run.ExecutedBy}}{{end}}{{if .Data.Run.FinishedAt}}, finished {{.Data.Run.FinishedAt.UTC.Format "2006-01-02 15:04"}} UTC{{end}}. {{if .Data.Run.SprintID}}Sprint: <a href="/sprints/{{.Data.Run.SprintID}}">{{.Data.Run.SprintName}}</a>{{else}}No sprint{{end}}.</p>
+  <div class="actions">
+    <a href="/requirements/{{.Data.Requirement.ID}}">Back to requirement</a>
+    {{if .Data.Run.SprintID}}<a href="/sprints/{{.Data.Run.SprintID}}/board">Sprint board</a>{{end}}
+    <a href="/testcases/{{.Data.TestCase.ID}}/runs">Run history</a>
+  </div>
+  <h2>Preconditions</h2>
+  {{if .Data.TestCase.Preconditions}}<p class="long-text">{{.Data.TestCase.Preconditions}}</p>{{else}}<p class="muted">No preconditions.</p>{{end}}
+
+  <h2>Steps</h2>
+  <form method="post" action="/runs/{{.Data.Run.ID}}/results">
+    <div class="table-scroll"><table class="table">
+      <thead><tr><th>#</th><th>Action</th><th>Expected result</th><th>Result</th><th>Note</th></tr></thead>
+      <tbody>
+      {{range .Data.Steps}}
+        {{$status := ""}}{{$note := ""}}{{if .Result}}{{$status = .Result.Status}}{{$note = .Result.Note}}{{end}}
+        <tr>
+          <td>{{.Step.Position}}</td>
+          <td class="long-text">{{.Step.Action}}{{if not .Step.ID}} <span class="muted">(step deleted later)</span>{{end}}</td>
+          <td class="long-text">{{.Step.ExpectedResult}}</td>
+          {{if or $.Data.ReadOnly (not .Step.ID)}}
+          <td>{{if eq $status "pass"}}<span class="pill pill-pass">Pass</span>{{else if eq $status "fail"}}<span class="pill pill-fail">Fail</span>{{else}}<span class="muted">No result</span>{{end}}</td>
+          <td class="long-text">{{$note}}</td>
+          {{else}}
+          <td><fieldset class="run-choice">
+            <legend class="sr-only">Result of step {{.Step.Position}}</legend>
+            <label><input type="radio" name="status_{{.Step.ID}}" value="pass" {{if eq $status "pass"}}checked{{end}}> Pass</label>
+            <label><input type="radio" name="status_{{.Step.ID}}" value="fail" {{if eq $status "fail"}}checked{{end}}> Fail</label>
+          </fieldset></td>
+          <td><textarea class="run-note" name="note_{{.Step.ID}}" rows="2" maxlength="2000" aria-label="Note for step {{.Step.Position}}">{{$note}}</textarea></td>
+          {{end}}
+        </tr>
+      {{end}}
+      </tbody>
+    </table></div>
+    {{if not .Data.ReadOnly}}
+    <p class="muted">You can save some steps now and the rest later. A note is saved only together with Pass or Fail.</p>
+    <div class="actions"><button class="btn" type="submit">Save results</button></div>
+    {{end}}
+  </form>
+</section>
+{{end}}

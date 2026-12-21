@@ -1,0 +1,35 @@
+{{define "title"}}Run history{{end}}
+{{define "content"}}
+<section class="wrap page" lang="en">
+  <nav class="breadcrumb" aria-label="breadcrumb">
+    <a href="/projects">Projects</a> / <a href="/projects/{{.Data.Project.ID}}">{{.Data.Project.Name}}</a> /
+    <a href="/epics/{{.Data.Epic.ID}}">{{.Data.Epic.Title}}</a> /
+    <a href="/requirements/{{.Data.Requirement.ID}}">{{.Data.Requirement.Title}}</a> /
+    <a href="/testcases/{{.Data.TestCase.ID}}">{{.Data.TestCase.Title}}</a> / <span>Run history</span>
+  </nav>
+  <h1>Run history</h1>
+  {{if .Data.Project.Archived}}<div class="notice notice-off" role="status">This project is archived and read-only.</div>
+  {{else if .Data.HasSteps}}<div class="actions"><a class="btn" href="/testcases/{{.Data.TestCase.ID}}/runs/new">New run</a></div>{{end}}
+  {{if .Data.Runs}}
+  <div class="table-scroll"><table class="table">
+    <thead><tr><th>Run</th><th>Started (UTC)</th><th>Finished (UTC)</th><th>Run by</th><th>Sprint</th><th>Result</th><th>Passed steps</th></tr></thead>
+    <tbody>
+    {{range .Data.Runs}}
+      <tr>
+        <td><a href="/runs/{{.ID}}">Run #{{.ID}}</a></td>
+        <td>{{.StartedAt.UTC.Format "2006-01-02 15:04"}}</td>
+        <td>{{if .FinishedAt}}{{.FinishedAt.UTC.Format "2006-01-02 15:04"}}{{else}}<span class="muted">Not finished</span>{{end}}</td>
+        <td>{{if .ExecutedBy}}{{.ExecutedBy}}{{else}}<span class="muted">Unknown</span>{{end}}</td>
+        <td>{{if .SprintID}}<a href="/sprints/{{.SprintID}}/board">{{.SprintName}}</a>{{else}}<span class="muted">No sprint</span>{{end}}</td>
+        <td>{{statusPill .Status}}</td>
+        <td>{{.PassedSteps}}/{{.TotalSteps}}</td>
+      </tr>
+    {{end}}
+    </tbody>
+  </table></div>
+  <p class="muted">The latest run decides the status of the test case. Results are compared with the steps the test case has now, so a run made before a step was added counts as "Not run".</p>
+  {{else}}
+  <p class="muted">This test case has not been run yet.{{if not .Data.HasSteps}} Add at least one step first.{{end}}</p>
+  {{end}}
+</section>
+{{end}}
