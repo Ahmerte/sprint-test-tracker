@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{block "title" .}}{{.T "dept"}}{{end}} · {{.T "uni"}} (unofficial)</title>
+<title>{{block "title" .}}{{.T "course"}}{{end}} · Sprint Test Tracker</title>
 <link rel="preload" href="/static/fonts/red-hat-display-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/static/css/site.css?v={{cssVersion}}">
 <link rel="icon" href="/static/img/seal.svg" type="image/svg+xml">
@@ -26,21 +26,16 @@
         <circle cx="60" cy="96" r="3" fill="#c8102e"/>
       </svg>
       <span class="brand-text">
-        <span class="brand-uni">{{.T "uni"}}</span>
-        <span class="brand-dept">{{.T "dept"}}</span>
+        <span class="brand-uni">Sprint Test Tracker</span>
+        <span class="brand-dept">{{.T "course"}}</span>
       </span>
     </a>
     <nav class="nav-primary" aria-label="primary">
       <a href="/" {{if eq .Active "home"}}aria-current="page"{{end}}>{{.T "nav.home"}}</a>
+      <a href="/projects" {{if eq .Active "tracker"}}aria-current="page"{{end}}>{{.T "nav.projects"}}</a>
       <a href="/chat" {{if eq .Active "chat"}}aria-current="page"{{end}}>{{.T "nav.chat"}}</a>
       <a href="/mail" {{if eq .Active "mail"}}aria-current="page"{{end}}>{{.T "nav.mail"}}</a>
       <a href="/app" {{if eq .Active "app"}}aria-current="page"{{end}}>{{.T "nav.app"}}</a>
-      <a href="/projects" {{if eq .Active "tracker"}}aria-current="page"{{end}}>{{.T "nav.projects"}}</a>
-    </nav>
-    <nav class="nav-secondary" aria-label="secondary">
-      <a href="/#areas">{{.T "nav.programs"}}</a>
-      <a href="/#areas">{{.T "nav.research"}}</a>
-      <a href="/#areas">{{.T "nav.labs"}}</a>
     </nav>
     <div class="header-tools">
       {{if eq .Lang "tr"}}<a class="lang" href="?lang=en" hreflang="en">{{.T "lang.switch"}}</a>{{else}}<a class="lang" href="?lang=tr" hreflang="tr">{{.T "lang.switch"}}</a>{{end}}
@@ -48,7 +43,7 @@
     </div>
   </div>
 </header>
-<div class="faculty-strip"><div class="wrap">{{.T "faculty"}} · {{.T "dept"}}</div></div>
+<div class="faculty-strip"><div class="wrap">{{.T "uni"}} · {{.T "dept"}}</div></div>
 <main>
 {{block "content" .}}{{end}}
 </main>

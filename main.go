@@ -1,5 +1,5 @@
-// Command sprint-test-tracker serves an unofficial student showcase site
-// for the Okan University Computer Engineering Department.
+// Command sprint-test-tracker serves the CENG413 term project: a web app
+// that tracks requirements, sprints and tests.
 package main
 
 import (

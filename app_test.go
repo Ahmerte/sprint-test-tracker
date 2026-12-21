@@ -74,7 +74,7 @@ func TestReadyzFailsDuringShutdown(t *testing.T) {
 
 func TestPagesWorkWithNoConfig(t *testing.T) {
 	h := newTestApp(t, nil).Routes()
-	for _, p := range []string{"/", "/chat", "/mail", "/app", "/static/css/site.css", "/static/img/pcb.svg", "/static/fonts/red-hat-text-latin-400-normal.woff2"} {
+	for _, p := range []string{"/", "/chat", "/mail", "/app", "/static/css/site.css", "/static/img/seal.svg", "/static/fonts/red-hat-text-latin-400-normal.woff2"} {
 		if rec := do(t, h, "GET", p, nil, nil); rec.Code != 200 {
 			t.Fatalf("%s = %d, want 200", p, rec.Code)
 		}
