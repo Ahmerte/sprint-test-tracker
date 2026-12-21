@@ -1,0 +1,62 @@
+{{define "title"}}{{.Data.Board.Sprint.Name}} board{{end}}
+{{define "content"}}
+{{$sprint := .Data.Board.Sprint}}{{$sum := .Data.Board.Summary}}
+<section class="wrap page" lang="en" id="board" data-sprint-id="{{$sprint.ID}}">
+  <nav class="breadcrumb" aria-label="breadcrumb">
+    <a href="/projects">Projects</a> / <a href="/projects/{{.Data.Project.ID}}">{{.Data.Project.Name}}</a> /
+    <a href="/projects/{{.Data.Project.ID}}/sprints">Sprints</a> /
+    <a href="/sprints/{{$sprint.ID}}">{{$sprint.Name}}</a> / <span>Board</span>
+  </nav>
+  <h1>{{$sprint.Name}} {{statusPill $sprint.Status}}</h1>
+  <p>{{$sprint.StartDate.Format "2006-01-02"}} to {{$sprint.EndDate.Format "2006-01-02"}}</p>
+
+  <dl class="board-summary">
+    <div><dt>Total</dt><dd data-count="total">{{$sum.Total}}</dd></div>
+    <div><dt>Verified</dt><dd class="pill-pass" data-count="verified">{{$sum.Verified}}</dd></div>
+    <div><dt>Failed</dt><dd class="pill-fail" data-count="failed">{{$sum.Failed}}</dd></div>
+    <div><dt>Waiting for tests</dt><dd data-count="waiting">{{$sum.Waiting}}</dd></div>
+  </dl>
+  <p class="board-progress">
+    <progress id="board-progress" max="100" value="{{$sum.VerifiedPercent}}" aria-label="Verified requirements"></progress>
+    <span><span data-count="verified_percent">{{$sum.VerifiedPercent}}</span>% verified</span>
+  </p>
+  <p class="notice notice-err" id="board-error" role="status" hidden>The board could not be refreshed. It tries again every 5 seconds.</p>
+
+  <div class="board-columns">
+    {{range .Data.Columns}}
+    <section class="board-column board-{{.Key}}">
+      <h2>{{.Title}}</h2>
+      <ul data-column="{{.Key}}">
+        {{range .Cards}}
+        <li class="board-card">
+          <a href="/requirements/{{.RequirementID}}">{{.Title}}</a>
+          <span class="muted">{{.EpicTitle}}</span>
+          <span><span class="pill priority-{{.Priority}}">{{.Priority}}</span> · {{if .TotalTests}}{{.PassedTests}}/{{.TotalTests}} tests passed{{else}}No test cases{{end}}</span>
+        </li>
+        {{else}}
+        <li class="muted">No requirements</li>
+        {{end}}
+      </ul>
+    </section>
+    {{end}}
+  </div>
+
+  <h2>Recent runs</h2>
+  <p class="muted" id="board-no-runs" {{if .Data.Board.RecentRuns}}hidden{{end}}>No test was run in this sprint yet.</p>
+  <div class="table-scroll" id="board-runs" {{if not .Data.Board.RecentRuns}}hidden{{end}}><table class="table">
+    <thead><tr><th>Run</th><th>Test case</th><th>Started (UTC)</th><th>Result</th><th>Passed steps</th></tr></thead>
+    <tbody>
+    {{range .Data.Board.RecentRuns}}
+      <tr>
+        <td><a href="/runs/{{.ID}}">Run #{{.ID}}</a></td>
+        <td>{{.TestCaseTitle}}</td>
+        <td>{{.StartedAt.UTC.Format "2006-01-02 15:04"}}</td>
+        <td>{{statusPill .Status}}</td>
+        <td>{{.PassedSteps}}/{{.TotalSteps}}</td>
+      </tr>
+    {{end}}
+    </tbody>
+  </table></div>
+</section>
+{{end}}
+{{define "scripts"}}<script src="/static/js/board.js?v={{.Data.JSVersion}}" defer></script>{{end}}
